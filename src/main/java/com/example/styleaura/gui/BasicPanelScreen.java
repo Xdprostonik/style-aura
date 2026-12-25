@@ -9,6 +9,7 @@ import com.example.styleaura.profile.StyleProfile;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 
@@ -36,8 +37,8 @@ public final class BasicPanelScreen extends Screen {
 	private ButtonWidget profileToggleButton;
 	private ButtonWidget hudToggleButton;
 	private final List<ButtonWidget> conditionButtons = new ArrayList<>();
+	private RangeSlider rangeSlider;
 	private Text moduleStatusText;
-	private Text rangeValueText;
 	private Text profileInfoText;
 	private Text targetStatusText;
 	private boolean cachedEnabled;
@@ -90,18 +91,16 @@ public final class BasicPanelScreen extends Screen {
 			refreshTextCache();
 		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 28, BUTTON_WIDTH, BUTTON_HEIGHT).build());
 
-		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.button.range.decrease"), button -> {
-			AuraConfig config = ConfigManager.get();
-			config.range = Math.max(1.0, config.range - 0.5);
-			ConfigManager.markDirty();
-			refreshTextCache();
-		}).dimensions(centerX - 100, centerY - 8, 40, BUTTON_HEIGHT).build());
-		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.button.range.increase"), button -> {
-			AuraConfig config = ConfigManager.get();
-			config.range = Math.min(6.0, config.range + 0.5);
-			ConfigManager.markDirty();
-			refreshTextCache();
-		}).dimensions(centerX + 60, centerY - 8, 40, BUTTON_HEIGHT).build());
+		AuraConfig rangeConfig = ConfigManager.get();
+		double sliderValue = (rangeConfig.range - 1.0) / 5.0;
+		if (sliderValue < 0.0) {
+			sliderValue = 0.0;
+		}
+		if (sliderValue > 1.0) {
+			sliderValue = 1.0;
+		}
+		this.rangeSlider = this.addDrawableChild(
+				new RangeSlider(centerX - BUTTON_WIDTH / 2, centerY - 8, BUTTON_WIDTH, BUTTON_HEIGHT, sliderValue));
 
 		AuraConfig config = ConfigManager.get();
 		for (int i = 0; i < CONDITION_KEYS.length; i++) {
@@ -140,7 +139,6 @@ public final class BasicPanelScreen extends Screen {
 		int centerY = this.height / 2;
 		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, centerY - 112, 0xFFFFFF);
 		context.drawCenteredTextWithShadow(this.textRenderer, this.moduleStatusText, this.width / 2, centerY - 98, 0xFFFFFF);
-		context.drawCenteredTextWithShadow(this.textRenderer, this.rangeValueText, this.width / 2, centerY - 3, 0xFFFFFF);
 		context.drawCenteredTextWithShadow(this.textRenderer, this.profileInfoText, this.width / 2, centerY + 114, 0xFFFFFF);
 		context.drawCenteredTextWithShadow(this.textRenderer, this.targetStatusText, this.width / 2, centerY + 146, 0xFFFFFF);
 	}
@@ -257,7 +255,10 @@ public final class BasicPanelScreen extends Screen {
 		}
 		if (!textCacheInitialized || Double.compare(cachedRange, config.range) != 0) {
 			cachedRange = config.range;
-			rangeValueText = Text.translatable("styleaura.screen.range_value", String.format(Locale.ROOT, "%.1f", cachedRange));
+			if (rangeSlider != null) {
+				rangeSlider.setMessage(Text.translatable("styleaura.screen.range_value",
+						String.format(Locale.ROOT, "%.1f", cachedRange)));
+			}
 		}
 		refreshProfileInfo(config);
 		refreshTargetText();
@@ -276,6 +277,41 @@ public final class BasicPanelScreen extends Screen {
 			cachedProfileAimTenths = aimTenths;
 			profileInfoText = Text.translatable("styleaura.profile.info", samples, intervalMs,
 					String.format(Locale.ROOT, "%.1f", aimTenths / 10.0));
+		}
+	}
+
+	/** Ползунок дистанции: шаг 0.1 блока в диапазоне 1.0–6.0 (значение внутри — 0..1). */
+	private static final class RangeSlider extends SliderWidget {
+		RangeSlider(int x, int y, int width, int height, double value) {
+			super(x, y, width, height, Text.of(""), value);
+		}
+
+		@Override
+		protected void updateMessage() {
+			setMessage(Text.translatable("styleaura.screen.range_value",
+					String.format(Locale.ROOT, "%.1f", quantized())));
+		}
+
+		@Override
+		protected void applyValue() {
+			AuraConfig config = ConfigManager.get();
+			double q = quantized();
+			if (Double.compare(config.range, q) != 0) {
+				config.range = q;
+				ConfigManager.markDirty();
+			}
+		}
+
+		private double quantized() {
+			double raw = 1.0 + this.value * 5.0;
+			double q = Math.round(raw * 10.0) / 10.0;
+			if (q < 1.0) {
+				q = 1.0;
+			}
+			if (q > 6.0) {
+				q = 6.0;
+			}
+			return q;
 		}
 	}
 

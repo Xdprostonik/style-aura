@@ -128,3 +128,7 @@ mavenCentral и `services.gradle.org` недоступны по сетевой �
 - AuraStats.activeMs инкрементируется из тика движка.
 
 Сборка: jar пересобран тем же конвейером (TeaVM javac + ремап в intermediary), 18 классов, smoke-тест на JRE 21 пройден (дефолты профиля, sanitize-гарды, статистика). Кэшей .gradle/build в репозитории нет.
+
+## Ползунок дистанции (замена кнопок -0.5/+0.5)
+
+Кнопки шага 0.5 заменены на ванильный `SliderWidget` (внутренний класс `RangeSlider`): значение 0..1 линейно отображается в диапазон 1.0–6.0 и квантуется к сетке 0.1 блока (2.8, 3.2, 6.0 и т.д.). Подпись ползунка — существующий ключ `styleaura.screen.range_value`, обновляется в `updateMessage()` и при программных изменениях конфига. Ключи `button.range.decrease/increase` удалены из lang. Jar пересобран встраиванием перекомпилированного `BasicPanelScreen` (+`$RangeSlider`) в существующий артефакт с ремапом в intermediary по yarn 1.21.4 (SliderWidget=class_357, applyValue=method_25344, updateMessage=method_25346, value=field_22753); все ссылки провалидированы.

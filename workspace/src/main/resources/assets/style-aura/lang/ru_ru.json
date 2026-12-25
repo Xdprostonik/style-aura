@@ -6,8 +6,6 @@
   "styleaura.button.module.enable": "Включить модуль",
   "styleaura.button.module.disable": "Выключить модуль",
   "styleaura.screen.range_value": "Дистанция: %s блоков",
-  "styleaura.button.range.decrease": "-0.5",
-  "styleaura.button.range.increase": "+0.5",
   "styleaura.button.done": "Готово",
   "styleaura.priority.label": "Приоритет: %s",
   "styleaura.priority.closest": "Ближайший",
