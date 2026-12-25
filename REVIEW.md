@@ -132,3 +132,20 @@ mavenCentral и `services.gradle.org` недоступны по сетевой �
 ## Ползунок дистанции (замена кнопок -0.5/+0.5)
 
 Кнопки шага 0.5 заменены на ванильный `SliderWidget` (внутренний класс `RangeSlider`): значение 0..1 линейно отображается в диапазон 1.0–6.0 и квантуется к сетке 0.1 блока (2.8, 3.2, 6.0 и т.д.). Подпись ползунка — существующий ключ `styleaura.screen.range_value`, обновляется в `updateMessage()` и при программных изменениях конфига. Ключи `button.range.decrease/increase` удалены из lang. Jar пересобран встраиванием перекомпилированного `BasicPanelScreen` (+`$RangeSlider`) в существующий артефакт с ремапом в intermediary по yarn 1.21.4 (SliderWidget=class_357, applyValue=method_25344, updateMessage=method_25346, value=field_22753); все ссылки провалидированы.
+
+## Liquid Glass HUD (жидкое стекло + гибкие настройки)
+
+Новый пакет `render/`: `BackdropCapture` (копия главного framebuffer в SimpleFramebuffer glBlitFramebuffer-ом, пересоздание при resize, не более одного blit за кадр и только при видимой стеклянной панели), `GlassShader` (core-шейдер `style-aura:core/liquid_glass`: SDF-скругление с 1px AA, преломление к центру у краёв с t², poisson-размытие фона на 13 сэмплов, микс с тонировкой, блик по контуру ~1.5px ×1.6 сверху/×0.6 снизу; ключ регистрируется в `ShaderProgramKeys.getAll()`, программа — через `ShaderLoader.getOrCreateProgram` + `RenderSystem.setShader(ShaderProgram)`), `RoundedRectRenderer` (SIMPLE-fallback без шейдеров: fill-полосы по кэшу ширин строк радиуса 0..16, полупиксельное AA углов, блик верх/низ), `GlassRenderer` (выбор режима: AUTO/SHADER при отсутствии Iris и незалаченных ошибках, иначе SIMPLE; хедер и карточки строк поверх стекла в обоих режимах).
+
+HUD (`AuraHud`): стеклянная панель 4,4 со скруглением, тёмный хедер с акцентным заголовком `styleaura.hud.title`, 4 тёмные карточки строк, текст `textColor`, акцент `accentColor`. При `glassEnabled=false` — прежний голый текст. Ванильный HUD и рамка цели не тронуты.
+
+Настройки — поля `AuraConfig` (персистентно, клампы в `sanitize()`): `glassEnabled=true`, `glassMode=AUTO/SHADER/SIMPLE`, `glassTintColor=0xFF5B2FC9`, `glassOpacity=0.45`, `cornerRadius=8` (0–16), `distortionStrength=0.35`, `distortionEdgeWidth=10` (2–24), `blurRadius=4` (0–8), `borderHighlight=0.30`, `accentColor=0xFF5CE6A8`, `textColor=0xFFF0F0F5`, `headerColor=0xE61E1F22`, `rowColor=0xFF1E1F22`. В панели настроек добавлена строка кнопок «Жидкое стекло»/«Режим стекла» (нижние ряды сдвинуты на 20px). Ошибка шейдера/захвата фона = однократный лог и вечный SIMPLE до конца сессии, без краша; после отрисовки сбрасываются цвет шейдера и текстура слота 0.
+
+Сборка: jar пересобран тем же конвейером (TeaVM javac + ремап в intermediary по yarn 1.21.4 + splice): 34 entries, +4 класса render, +`AuraConfig$GlassMode`, +3 файла шейдера. Валидация: testzip=None, структурный парсинг классов точен до EOF, NameAndType-скан CP — ни одной неразрешённой именованной ссылки (остались только имена, совпадающие с intermediary: `setShader*`, `_glBindFramebuffer`, `QUADS`, `getBuffer`). Gradle-сборка в песочнице не запускалась (нет JDK) — проверить `./gradlew build` локально.
+
+Под вопросом при запуске:
+- `RenderSystem.setShader(ShaderProgramKey)` в yarn 1.21.4 отсутствует — использован путь через `getOrCreateProgram`; если в build.8 есть перегрузка-ключ, поведение эквивалентно.
+- Публичность `Framebuffer.fbo/colorAttachment` в yarn (в стабах объявлены public).
+- Юниформы `ModelViewMat/ProjMat/ColorModulator` выставляются drawWithGlobalProgram, как в тестмоде Fabric; свои юниформы — до отрисовки, после `bind()`.
+- При Iris включён SHADER/SIMPLE жёстко в SIMPLE (AUTO и явный SHADER).
+- Панель настроек стала выше на 20px: при очень большом GUI Scale нижние кнопки могут уехать за экран.

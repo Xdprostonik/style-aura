@@ -25,5 +25,11 @@
   "styleaura.profile.apply": "Apply now",
   "styleaura.profile.info": "Profile: %s samples, %s ms, %s°",
   "styleaura.hud.toggle": "HUD: %s",
+  "styleaura.hud.title": "Style Aura",
+  "styleaura.glass.toggle": "Liquid glass: %s",
+  "styleaura.glass.mode": "Glass mode: %s",
+  "styleaura.glass.mode.auto": "Auto",
+  "styleaura.glass.mode.shader": "Shader",
+  "styleaura.glass.mode.simple": "Simple",
   "styleaura.stats.line": "Hits: %s · Kills: %s · Distance: %s"
 }

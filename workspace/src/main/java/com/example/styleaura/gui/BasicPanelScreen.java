@@ -36,6 +36,8 @@ public final class BasicPanelScreen extends Screen {
 	private ButtonWidget priorityButton;
 	private ButtonWidget profileToggleButton;
 	private ButtonWidget hudToggleButton;
+	private ButtonWidget glassToggleButton;
+	private ButtonWidget glassModeButton;
 	private final List<ButtonWidget> conditionButtons = new ArrayList<>();
 	private RangeSlider rangeSlider;
 	private Text moduleStatusText;
@@ -47,6 +49,8 @@ public final class BasicPanelScreen extends Screen {
 	private int cachedConditionMask = -1;
 	private boolean cachedApplyProfile;
 	private boolean cachedHudEnabled;
+	private boolean cachedGlassEnabled;
+	private AuraConfig.GlassMode cachedGlassMode;
 	private int cachedProfileSamples = Integer.MIN_VALUE;
 	private long cachedProfileIntervalMs = Long.MIN_VALUE;
 	private long cachedProfileAimTenths = Long.MIN_VALUE;
@@ -91,6 +95,21 @@ public final class BasicPanelScreen extends Screen {
 			refreshTextCache();
 		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 28, BUTTON_WIDTH, BUTTON_HEIGHT).build());
 
+		this.glassToggleButton = this.addDrawableChild(ButtonWidget.builder(glassToggleText(), button -> {
+			AuraConfig config = ConfigManager.get();
+			config.glassEnabled = !config.glassEnabled;
+			ConfigManager.markDirty();
+			refreshTextCache();
+		}).dimensions(centerX - 100, centerY - 8, 98, BUTTON_HEIGHT).build());
+
+		this.glassModeButton = this.addDrawableChild(ButtonWidget.builder(glassModeText(), button -> {
+			AuraConfig config = ConfigManager.get();
+			AuraConfig.GlassMode[] values = AuraConfig.GlassMode.values();
+			config.glassMode = values[(config.glassMode.ordinal() + 1) % values.length];
+			ConfigManager.markDirty();
+			refreshTextCache();
+		}).dimensions(centerX + 2, centerY - 8, 98, BUTTON_HEIGHT).build());
+
 		AuraConfig rangeConfig = ConfigManager.get();
 		double sliderValue = (rangeConfig.range - 1.0) / 5.0;
 		if (sliderValue < 0.0) {
@@ -100,7 +119,7 @@ public final class BasicPanelScreen extends Screen {
 			sliderValue = 1.0;
 		}
 		this.rangeSlider = this.addDrawableChild(
-				new RangeSlider(centerX - BUTTON_WIDTH / 2, centerY - 8, BUTTON_WIDTH, BUTTON_HEIGHT, sliderValue));
+				new RangeSlider(centerX - BUTTON_WIDTH / 2, centerY + 12, BUTTON_WIDTH, BUTTON_HEIGHT, sliderValue));
 
 		AuraConfig config = ConfigManager.get();
 		for (int i = 0; i < CONDITION_KEYS.length; i++) {
@@ -110,7 +129,7 @@ public final class BasicPanelScreen extends Screen {
 				setCondition(current, index, !getCondition(current, index));
 				ConfigManager.markDirty();
 				refreshTextCache();
-			}).dimensions(centerX - BUTTON_WIDTH / 2, centerY + 12 + index * ROW_STEP,
+			}).dimensions(centerX - BUTTON_WIDTH / 2, centerY + 32 + index * ROW_STEP,
 					BUTTON_WIDTH, BUTTON_HEIGHT).build();
 			this.conditionButtons.add(button);
 			this.addDrawableChild(button);
@@ -119,15 +138,15 @@ public final class BasicPanelScreen extends Screen {
 		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.profile.reset"), button -> {
 			ProfileManager.clear();
 			refreshTextCache();
-		}).dimensions(centerX - 100, centerY + 124, 98, BUTTON_HEIGHT).build());
+		}).dimensions(centerX - 100, centerY + 144, 98, BUTTON_HEIGHT).build());
 		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.profile.apply"), button -> {
 			ProfileManager.rebuild(true);
 			ConfigManager.markDirty();
 			refreshTextCache();
-		}).dimensions(centerX + 2, centerY + 124, 98, BUTTON_HEIGHT).build());
+		}).dimensions(centerX + 2, centerY + 144, 98, BUTTON_HEIGHT).build());
 
 		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.button.done"), button -> this.close())
-				.dimensions(centerX - BUTTON_WIDTH / 2, centerY + 156, BUTTON_WIDTH, BUTTON_HEIGHT)
+				.dimensions(centerX - BUTTON_WIDTH / 2, centerY + 176, BUTTON_WIDTH, BUTTON_HEIGHT)
 				.build());
 		this.refreshTextCache();
 	}
@@ -139,8 +158,8 @@ public final class BasicPanelScreen extends Screen {
 		int centerY = this.height / 2;
 		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, centerY - 112, 0xFFFFFF);
 		context.drawCenteredTextWithShadow(this.textRenderer, this.moduleStatusText, this.width / 2, centerY - 98, 0xFFFFFF);
-		context.drawCenteredTextWithShadow(this.textRenderer, this.profileInfoText, this.width / 2, centerY + 114, 0xFFFFFF);
-		context.drawCenteredTextWithShadow(this.textRenderer, this.targetStatusText, this.width / 2, centerY + 146, 0xFFFFFF);
+		context.drawCenteredTextWithShadow(this.textRenderer, this.profileInfoText, this.width / 2, centerY + 134, 0xFFFFFF);
+		context.drawCenteredTextWithShadow(this.textRenderer, this.targetStatusText, this.width / 2, centerY + 166, 0xFFFFFF);
 	}
 
 	@Override
@@ -171,6 +190,27 @@ public final class BasicPanelScreen extends Screen {
 	private Text hudToggleText() {
 		return Text.translatable("styleaura.hud.toggle",
 				Text.translatable(ConfigManager.get().hudEnabled ? "styleaura.state.on" : "styleaura.state.off"));
+	}
+
+	private Text glassToggleText() {
+		return Text.translatable("styleaura.glass.toggle",
+				Text.translatable(ConfigManager.get().glassEnabled ? "styleaura.state.on" : "styleaura.state.off"));
+	}
+
+	private Text glassModeText() {
+		return Text.translatable("styleaura.glass.mode",
+				Text.translatable(glassModeKey(ConfigManager.get().glassMode)));
+	}
+
+	private static String glassModeKey(AuraConfig.GlassMode mode) {
+		if (mode == null) {
+			mode = AuraConfig.GlassMode.AUTO;
+		}
+		return switch (mode) {
+			case AUTO -> "styleaura.glass.mode.auto";
+			case SHADER -> "styleaura.glass.mode.shader";
+			case SIMPLE -> "styleaura.glass.mode.simple";
+		};
 	}
 
 	private static String priorityKey(AuraConfig.Priority priority) {
@@ -244,6 +284,18 @@ public final class BasicPanelScreen extends Screen {
 			cachedHudEnabled = config.hudEnabled;
 			if (hudToggleButton != null) {
 				hudToggleButton.setMessage(hudToggleText());
+			}
+		}
+		if (!textCacheInitialized || cachedGlassEnabled != config.glassEnabled) {
+			cachedGlassEnabled = config.glassEnabled;
+			if (glassToggleButton != null) {
+				glassToggleButton.setMessage(glassToggleText());
+			}
+		}
+		if (!textCacheInitialized || cachedGlassMode != config.glassMode) {
+			cachedGlassMode = config.glassMode;
+			if (glassModeButton != null) {
+				glassModeButton.setMessage(glassModeText());
 			}
 		}
 		int mask = conditionMask(config);

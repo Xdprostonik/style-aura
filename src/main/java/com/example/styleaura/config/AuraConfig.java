@@ -18,6 +18,20 @@ public final class AuraConfig {
 	public boolean applyProfile = false;
 	public boolean hudEnabled = true;
 	public boolean hudShowTargetBox = true;
+	// Liquid Glass HUD: настройки стеклянной панели (shader/SIMPLE fallback, клампы — в sanitize()).
+	public boolean glassEnabled = true;
+	public GlassMode glassMode = GlassMode.AUTO;
+	public int glassTintColor = 0xFF5B2FC9;
+	public float glassOpacity = 0.45f;
+	public int cornerRadius = 8;
+	public float distortionStrength = 0.35f;
+	public int distortionEdgeWidth = 10;
+	public int blurRadius = 4;
+	public float borderHighlight = 0.30f;
+	public int accentColor = 0xFF5CE6A8;
+	public int textColor = 0xFFF0F0F5;
+	public int headerColor = 0xE61E1F22;
+	public int rowColor = 0xFF1E1F22;
 	public StyleProfile profile = new StyleProfile();
 	public HotkeyType hotkeyType = HotkeyType.KEYBOARD;
 	public int hotkeyCode = GLFW.GLFW_KEY_R;
@@ -54,6 +68,30 @@ public final class AuraConfig {
 		if (!Float.isFinite(profile.avgDistance) || profile.avgDistance < 0) {
 			profile.avgDistance = 3.0f;
 		}
+		if (glassMode == null) {
+			glassMode = GlassMode.AUTO;
+		}
+		if (!Float.isFinite(glassOpacity)) {
+			glassOpacity = 0.45f;
+		}
+		glassOpacity = Math.max(0.0f, Math.min(1.0f, glassOpacity));
+		cornerRadius = Math.max(0, Math.min(16, cornerRadius));
+		if (!Float.isFinite(distortionStrength)) {
+			distortionStrength = 0.35f;
+		}
+		distortionStrength = Math.max(0.0f, Math.min(1.0f, distortionStrength));
+		distortionEdgeWidth = Math.max(2, Math.min(24, distortionEdgeWidth));
+		blurRadius = Math.max(0, Math.min(8, blurRadius));
+		if (!Float.isFinite(borderHighlight)) {
+			borderHighlight = 0.30f;
+		}
+		borderHighlight = Math.max(0.0f, Math.min(1.0f, borderHighlight));
+	}
+
+	public enum GlassMode {
+		AUTO,
+		SHADER,
+		SIMPLE
 	}
 
 	public enum Priority {
