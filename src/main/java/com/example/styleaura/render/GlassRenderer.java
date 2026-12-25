@@ -81,7 +81,7 @@ public final class GlassRenderer {
 	private static void drawSimpleCard(DrawContext ctx, AuraConfig cfg, int x, int y, int w, int h) {
 		// SIMPLE держит ту же «честную» альфу, что и шейдер: база + доля от ползунка.
 		float opacity = Math.max(0, Math.min(255, cfg.menuOpacity)) / 255.0f;
-		int alpha = Math.round(255.0f * Math.max(0.0f, Math.min(0.9f, 0.26f + opacity * 0.58f)));
+		int alpha = Math.round(255.0f * Math.max(0.0f, Math.min(0.85f, 0.15f + opacity * 0.55f)));
 		int fill = (cfg.menuTintColor & 0x00FFFFFF) | (alpha << 24);
 		float highlight = Math.max(0, Math.min(100, cfg.menuHighlight)) / 100.0f;
 		int top = mixTowardWhite(fill, highlight * 1.2f);

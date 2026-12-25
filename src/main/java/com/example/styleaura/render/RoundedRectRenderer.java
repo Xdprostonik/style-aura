@@ -60,8 +60,9 @@ public final class RoundedRectRenderer {
 			if (insetTl + insetTr < w) {
 				ctx.fill(x + insetTl, y + i, x + w - insetTr, y + i + 1, color);
 			}
-			int insetBl = bl ? rows[r - 1 - i] : 0;
-			int insetBr = br ? rows[r - 1 - i] : 0;
+			// Нижняя строка на расстоянии i от низа берёт тот же инсет rows[i], что и верхняя от верха.
+			int insetBl = bl ? rows[i] : 0;
+			int insetBr = br ? rows[i] : 0;
 			if (insetBl + insetBr < w) {
 				ctx.fill(x + insetBl, y + h - 1 - i, x + w - insetBr, y + h - i, color);
 			}
@@ -76,7 +77,7 @@ public final class RoundedRectRenderer {
 			if (tr && rows[i] > 0) {
 				ctx.fill(x + w - rows[i], y + i, x + w - rows[i] + 1, y + i + 1, half);
 			}
-			int row = rows[r - 1 - i];
+			int row = rows[i];
 			if (bl && row > 0) {
 				ctx.fill(x + row - 1, y + h - 1 - i, x + row, y + h - i, half);
 			}
