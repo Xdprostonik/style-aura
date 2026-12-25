@@ -1,5 +1,6 @@
 package com.example.styleaura.config;
 
+import com.example.styleaura.profile.StyleProfile;
 import org.lwjgl.glfw.GLFW;
 
 public final class AuraConfig {
@@ -15,6 +16,9 @@ public final class AuraConfig {
 	public boolean dontHitWhileEating = true;
 	public boolean disableOnDeathOrKill = false;
 	public boolean applyProfile = false;
+	public boolean hudEnabled = true;
+	public boolean hudShowTargetBox = true;
+	public StyleProfile profile = new StyleProfile();
 	public HotkeyType hotkeyType = HotkeyType.KEYBOARD;
 	public int hotkeyCode = GLFW.GLFW_KEY_R;
 
@@ -31,6 +35,24 @@ public final class AuraConfig {
 		}
 		if (hotkeyType == null) {
 			hotkeyType = HotkeyType.KEYBOARD;
+		}
+		if (profile == null) {
+			profile = new StyleProfile();
+		}
+		if (profile.sampleCount < 0) {
+			profile.sampleCount = 0;
+		}
+		if (profile.avgIntervalMs < 0) {
+			profile.avgIntervalMs = 200;
+		}
+		if (profile.p90IntervalMs < 0) {
+			profile.p90IntervalMs = 300;
+		}
+		if (!Float.isFinite(profile.avgAimErrorDeg) || profile.avgAimErrorDeg < 0) {
+			profile.avgAimErrorDeg = 6.0f;
+		}
+		if (!Float.isFinite(profile.avgDistance) || profile.avgDistance < 0) {
+			profile.avgDistance = 3.0f;
 		}
 	}
 

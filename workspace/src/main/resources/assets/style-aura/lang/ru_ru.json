@@ -21,5 +21,11 @@
   "styleaura.state.on": "Вкл",
   "styleaura.state.off": "Выкл",
   "styleaura.target.none": "Цель: нет",
-  "styleaura.target.status": "Цель: %s (%s м)"
+  "styleaura.target.status": "Цель: %s (%s м)",
+  "styleaura.profile.toggle": "Профиль: %s",
+  "styleaura.profile.reset": "Сброс профиля",
+  "styleaura.profile.apply": "Применить сейчас",
+  "styleaura.profile.info": "Профиль: %s замеров, %s мс, %s°",
+  "styleaura.hud.toggle": "HUD: %s",
+  "styleaura.stats.line": "Удары: %s · Убийства: %s · Дистанция: %s"
 }

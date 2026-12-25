@@ -21,5 +21,11 @@
   "styleaura.state.on": "On",
   "styleaura.state.off": "Off",
   "styleaura.target.none": "Target: none",
-  "styleaura.target.status": "Target: %s (%s m)"
+  "styleaura.target.status": "Target: %s (%s m)",
+  "styleaura.profile.toggle": "Profile: %s",
+  "styleaura.profile.reset": "Reset profile",
+  "styleaura.profile.apply": "Apply now",
+  "styleaura.profile.info": "Profile: %s samples, %s ms, %s°",
+  "styleaura.hud.toggle": "HUD: %s",
+  "styleaura.stats.line": "Hits: %s · Kills: %s · Distance: %s"
 }

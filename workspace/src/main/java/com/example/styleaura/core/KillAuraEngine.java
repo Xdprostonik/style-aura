@@ -2,6 +2,7 @@ package com.example.styleaura.core;
 
 import com.example.styleaura.config.AuraConfig;
 import com.example.styleaura.config.ConfigManager;
+import com.example.styleaura.hud.AuraStats;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -53,6 +54,8 @@ public final class KillAuraEngine {
     public static void tick(MinecraftClient client) {
         try {
             tickInternal(client);
+            // Успешный тик сбрасывает флаг: следующая (уже другая) ошибка снова залогируется.
+            errorLogged = false;
         } catch (Throwable throwable) {
             if (!errorLogged) {
                 errorLogged = true;
@@ -76,6 +79,7 @@ public final class KillAuraEngine {
         }
 
         long now = System.currentTimeMillis();
+        AuraStats.tickActive(now);
 
         // 3a. Смерть самого игрока.
         if (player.isDead() || player.getHealth() <= 0.0f) {
@@ -87,16 +91,21 @@ public final class KillAuraEngine {
         }
 
         // 3b. Цель умерла в течение 1500 мс после нашей атаки.
-        if (cfg.disableOnDeathOrKill && lastAttackTargetUuid != null && lastAttackTargetRef != null) {
+        // Килл в статистику считаем всегда; выключаем модуль — только по флагу
+        // (в ТЗ onKill стоял внутри проверки флага, и без него статистика киллов не росла).
+        if (lastAttackTargetRef != null && lastAttackTargetUuid != null) {
             long since = now - lastAttackTimeMs;
             if (since >= 0L && since <= KILL_WINDOW_MS) {
                 PlayerEntity previous = lastAttackTargetRef;
                 if (previous.isDead() || previous.getHealth() <= 0.0f) {
-                    ModuleState.enabled = false;
-                    TargetSelector.reset();
+                    AuraStats.onKill();
                     lastAttackTargetUuid = null;
                     lastAttackTargetRef = null;
-                    return;
+                    if (cfg.disableOnDeathOrKill) {
+                        ModuleState.enabled = false;
+                        TargetSelector.reset();
+                        return;
+                    }
                 }
             } else {
                 lastAttackTargetUuid = null;
@@ -148,6 +157,7 @@ public final class KillAuraEngine {
         lastAttackTimeMs = now;
         lastAttackTargetUuid = target.getUuid();
         lastAttackTargetRef = target;
+        AuraStats.onAttack(TargetSelector.distance());
     }
 
     /**

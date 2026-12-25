@@ -4,6 +4,8 @@ import com.example.styleaura.config.AuraConfig;
 import com.example.styleaura.config.ConfigManager;
 import com.example.styleaura.core.ModuleState;
 import com.example.styleaura.core.TargetSelector;
+import com.example.styleaura.profile.ProfileManager;
+import com.example.styleaura.profile.StyleProfile;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
@@ -31,14 +33,22 @@ public final class BasicPanelScreen extends Screen {
 
 	private ButtonWidget moduleButton;
 	private ButtonWidget priorityButton;
+	private ButtonWidget profileToggleButton;
+	private ButtonWidget hudToggleButton;
 	private final List<ButtonWidget> conditionButtons = new ArrayList<>();
 	private Text moduleStatusText;
 	private Text rangeValueText;
+	private Text profileInfoText;
 	private Text targetStatusText;
 	private boolean cachedEnabled;
 	private double cachedRange;
 	private AuraConfig.Priority cachedPriority;
 	private int cachedConditionMask = -1;
+	private boolean cachedApplyProfile;
+	private boolean cachedHudEnabled;
+	private int cachedProfileSamples = Integer.MIN_VALUE;
+	private long cachedProfileIntervalMs = Long.MIN_VALUE;
+	private long cachedProfileAimTenths = Long.MIN_VALUE;
 	private String cachedTargetName;
 	private long cachedTargetDistanceTenths = Long.MIN_VALUE;
 	private boolean textCacheInitialized;
@@ -56,7 +66,7 @@ public final class BasicPanelScreen extends Screen {
 		this.moduleButton = this.addDrawableChild(ButtonWidget.builder(moduleButtonText(), button -> {
 			ModuleState.enabled = !ModuleState.enabled;
 			refreshTextCache();
-		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 86, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 88, BUTTON_WIDTH, BUTTON_HEIGHT).build());
 
 		this.priorityButton = this.addDrawableChild(ButtonWidget.builder(priorityButtonText(), button -> {
 			AuraConfig config = ConfigManager.get();
@@ -64,20 +74,34 @@ public final class BasicPanelScreen extends Screen {
 			config.priority = values[(config.priority.ordinal() + 1) % values.length];
 			ConfigManager.markDirty();
 			refreshTextCache();
-		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 64, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 68, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+
+		this.profileToggleButton = this.addDrawableChild(ButtonWidget.builder(profileToggleText(), button -> {
+			AuraConfig config = ConfigManager.get();
+			config.applyProfile = !config.applyProfile;
+			ConfigManager.markDirty();
+			refreshTextCache();
+		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 48, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+
+		this.hudToggleButton = this.addDrawableChild(ButtonWidget.builder(hudToggleText(), button -> {
+			AuraConfig config = ConfigManager.get();
+			config.hudEnabled = !config.hudEnabled;
+			ConfigManager.markDirty();
+			refreshTextCache();
+		}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 28, BUTTON_WIDTH, BUTTON_HEIGHT).build());
 
 		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.button.range.decrease"), button -> {
 			AuraConfig config = ConfigManager.get();
 			config.range = Math.max(1.0, config.range - 0.5);
 			ConfigManager.markDirty();
 			refreshTextCache();
-		}).dimensions(centerX - 100, centerY - 42, 40, BUTTON_HEIGHT).build());
+		}).dimensions(centerX - 100, centerY - 8, 40, BUTTON_HEIGHT).build());
 		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.button.range.increase"), button -> {
 			AuraConfig config = ConfigManager.get();
 			config.range = Math.min(6.0, config.range + 0.5);
 			ConfigManager.markDirty();
 			refreshTextCache();
-		}).dimensions(centerX + 60, centerY - 42, 40, BUTTON_HEIGHT).build());
+		}).dimensions(centerX + 60, centerY - 8, 40, BUTTON_HEIGHT).build());
 
 		AuraConfig config = ConfigManager.get();
 		for (int i = 0; i < CONDITION_KEYS.length; i++) {
@@ -87,14 +111,24 @@ public final class BasicPanelScreen extends Screen {
 				setCondition(current, index, !getCondition(current, index));
 				ConfigManager.markDirty();
 				refreshTextCache();
-			}).dimensions(centerX - BUTTON_WIDTH / 2, centerY - 20 + index * ROW_STEP,
+			}).dimensions(centerX - BUTTON_WIDTH / 2, centerY + 12 + index * ROW_STEP,
 					BUTTON_WIDTH, BUTTON_HEIGHT).build();
 			this.conditionButtons.add(button);
 			this.addDrawableChild(button);
 		}
 
+		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.profile.reset"), button -> {
+			ProfileManager.clear();
+			refreshTextCache();
+		}).dimensions(centerX - 100, centerY + 124, 98, BUTTON_HEIGHT).build());
+		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.profile.apply"), button -> {
+			ProfileManager.rebuild(true);
+			ConfigManager.markDirty();
+			refreshTextCache();
+		}).dimensions(centerX + 2, centerY + 124, 98, BUTTON_HEIGHT).build());
+
 		this.addDrawableChild(ButtonWidget.builder(Text.translatable("styleaura.button.done"), button -> this.close())
-				.dimensions(centerX - BUTTON_WIDTH / 2, centerY + 92, BUTTON_WIDTH, BUTTON_HEIGHT)
+				.dimensions(centerX - BUTTON_WIDTH / 2, centerY + 156, BUTTON_WIDTH, BUTTON_HEIGHT)
 				.build());
 		this.refreshTextCache();
 	}
@@ -106,8 +140,9 @@ public final class BasicPanelScreen extends Screen {
 		int centerY = this.height / 2;
 		context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, centerY - 112, 0xFFFFFF);
 		context.drawCenteredTextWithShadow(this.textRenderer, this.moduleStatusText, this.width / 2, centerY - 98, 0xFFFFFF);
-		context.drawCenteredTextWithShadow(this.textRenderer, this.rangeValueText, this.width / 2, centerY - 37, 0xFFFFFF);
-		context.drawCenteredTextWithShadow(this.textRenderer, this.targetStatusText, this.width / 2, centerY + 82, 0xFFFFFF);
+		context.drawCenteredTextWithShadow(this.textRenderer, this.rangeValueText, this.width / 2, centerY - 3, 0xFFFFFF);
+		context.drawCenteredTextWithShadow(this.textRenderer, this.profileInfoText, this.width / 2, centerY + 114, 0xFFFFFF);
+		context.drawCenteredTextWithShadow(this.textRenderer, this.targetStatusText, this.width / 2, centerY + 146, 0xFFFFFF);
 	}
 
 	@Override
@@ -128,6 +163,16 @@ public final class BasicPanelScreen extends Screen {
 	private Text priorityButtonText() {
 		return Text.translatable("styleaura.priority.label",
 				Text.translatable(priorityKey(ConfigManager.get().priority)));
+	}
+
+	private Text profileToggleText() {
+		return Text.translatable("styleaura.profile.toggle",
+				Text.translatable(ConfigManager.get().applyProfile ? "styleaura.state.on" : "styleaura.state.off"));
+	}
+
+	private Text hudToggleText() {
+		return Text.translatable("styleaura.hud.toggle",
+				Text.translatable(ConfigManager.get().hudEnabled ? "styleaura.state.on" : "styleaura.state.off"));
 	}
 
 	private static String priorityKey(AuraConfig.Priority priority) {
@@ -191,6 +236,18 @@ public final class BasicPanelScreen extends Screen {
 				priorityButton.setMessage(priorityButtonText());
 			}
 		}
+		if (!textCacheInitialized || cachedApplyProfile != config.applyProfile) {
+			cachedApplyProfile = config.applyProfile;
+			if (profileToggleButton != null) {
+				profileToggleButton.setMessage(profileToggleText());
+			}
+		}
+		if (!textCacheInitialized || cachedHudEnabled != config.hudEnabled) {
+			cachedHudEnabled = config.hudEnabled;
+			if (hudToggleButton != null) {
+				hudToggleButton.setMessage(hudToggleText());
+			}
+		}
 		int mask = conditionMask(config);
 		if (!textCacheInitialized || cachedConditionMask != mask) {
 			cachedConditionMask = mask;
@@ -202,8 +259,24 @@ public final class BasicPanelScreen extends Screen {
 			cachedRange = config.range;
 			rangeValueText = Text.translatable("styleaura.screen.range_value", String.format(Locale.ROOT, "%.1f", cachedRange));
 		}
+		refreshProfileInfo(config);
 		refreshTargetText();
 		textCacheInitialized = true;
+	}
+
+	private void refreshProfileInfo(AuraConfig config) {
+		StyleProfile profile = config.profile;
+		int samples = profile == null ? 0 : profile.sampleCount;
+		long intervalMs = profile == null ? 0 : profile.avgIntervalMs;
+		long aimTenths = profile == null ? 0 : Math.round(profile.avgAimErrorDeg * 10.0);
+		if (!textCacheInitialized || samples != cachedProfileSamples
+				|| intervalMs != cachedProfileIntervalMs || aimTenths != cachedProfileAimTenths) {
+			cachedProfileSamples = samples;
+			cachedProfileIntervalMs = intervalMs;
+			cachedProfileAimTenths = aimTenths;
+			profileInfoText = Text.translatable("styleaura.profile.info", samples, intervalMs,
+					String.format(Locale.ROOT, "%.1f", aimTenths / 10.0));
+		}
 	}
 
 	private void refreshTargetText() {
