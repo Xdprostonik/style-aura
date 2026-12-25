@@ -1,0 +1,12 @@
+{
+  "styleaura.screen.title": "Style Aura",
+  "styleaura.screen.module_status": "Module: %s",
+  "styleaura.status.enabled": "Enabled",
+  "styleaura.status.disabled": "Disabled",
+  "styleaura.button.module.enable": "Enable module",
+  "styleaura.button.module.disable": "Disable module",
+  "styleaura.screen.range_value": "Range: %s blocks",
+  "styleaura.button.range.decrease": "-0.5",
+  "styleaura.button.range.increase": "+0.5",
+  "styleaura.button.done": "Done"
+}
