@@ -16,6 +16,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -97,11 +98,19 @@ public final class AuraHud {
 		if (target == null) {
 			return;
 		}
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null || client.gameRenderer == null) {
+			return;
+		}
+		Vec3d cam = client.gameRenderer.getCamera().getPos();
 		Box box = target.getBoundingBox().expand(0.05);
 		// В AFTER_ENTITIES провайдером является Immediate (WorldRenderer создаёт его сам) — каст безопасен.
+		// Координаты вершин обязаны быть относительными камере (javadoc WorldRenderContext.consumers):
+		// getBoundingBox() даёт мировые координаты, поэтому вычитаем позицию камеры.
 		VertexConsumerProvider.Immediate immediate = (VertexConsumerProvider.Immediate) consumers;
 		VertexRendering.drawBox(matrixStack, immediate.getBuffer(RenderLayer.getLines()),
-				box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, 0.25f, 0.9f, 1.0f, 0.8f);
+				box.minX - cam.x, box.minY - cam.y, box.minZ - cam.z,
+				box.maxX - cam.x, box.maxY - cam.y, box.maxZ - cam.z, 0.25f, 0.9f, 1.0f, 0.8f);
 		immediate.draw(RenderLayer.getLines());
 	}
 

@@ -121,7 +121,7 @@ mavenCentral и `services.gradle.org` недоступны по сетевой �
 - `ModuleState.enabled()` в ТЗ не существует — везде поле `enabled`.
 - `AuraHud`: не было переменной `engine`; использованы статичные `TargetSelector.currentTarget()/name()/distance()`.
 - `ProfileManager`: мёртвая проверка первого удара (lastAttackMs присваивался до неё); сброс интервала при gap<40; пересборка по count%20 при полном буфере сортировала бы 3×400 на каждый удар — заменено на порог по приросту выборки. `tick` не затирает настройки молча: пишет только при изменении, раз в секунду; учитывает tpsSync. Конфликт с `KillAuraEngine.applyProfile` — эффекты складываются (max), задокументировано.
-- `AuraHud` рамка: `getBoundingBox()` — мировые координаты; `WorldRenderContext.consumers()` требует относительные камере — в итоговом коде координаты рамки идут через матричный стек AFTER_ENTITIES (см. оговорку в отчёте чата).
+- `AuraHud` рамка: `getBoundingBox()` — мировые координаты, а javadoc `WorldRenderContext.consumers()` требует координаты вершин относительными камере — позиция камеры (`gameRenderer.getCamera().getPos()`) вычитается из рамки.
 - `KillAuraEngine` патч ТЗ (setEnabled/selector) не существует; onKill перенесён из-под флага disableOnDeathOrKill — статистика киллов считается всегда.
 - Миксин кладёт в массив `client` (иначе dedicated server упал бы на клиентском классе), mixins.json подключён в fabric.mod.json.
 - Lang: переиспользованы существующие styleaura.state.on/off вместо дублирующих on/off из ТЗ.
