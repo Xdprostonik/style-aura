@@ -5,9 +5,11 @@ import com.example.styleaura.config.ConfigManager;
 import com.example.styleaura.core.ModuleState;
 import com.example.styleaura.core.TargetSelector;
 import com.example.styleaura.profile.StyleProfile;
+import com.example.styleaura.render.GlassRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -61,29 +63,67 @@ public final class AuraHud {
 				+ "§r  |  §b" + cfg.priority.name()
 				+ "§r  |  R: " + String.format(Locale.ROOT, "%.1f", cfg.range);
 		// §-коды парсит Text.of (StringVisitable); Text.literal оставил бы их сырым текстом.
-		ctx.drawText(client.textRenderer, Text.of(firstLine), x, y, 0xFFFFFF, true);
-		y += 10;
+		Text firstLineText = Text.of(firstLine);
 
 		PlayerEntity target = TargetSelector.currentTarget();
 		Text secondLine = target == null
 				? Text.translatable("styleaura.target.none")
 				: Text.translatable("styleaura.target.status", TargetSelector.name(),
 						String.format(Locale.ROOT, "%.1f", TargetSelector.distance()));
-		ctx.drawText(client.textRenderer, secondLine, x, y, 0xFFFFFF, true);
-		y += 10;
 
 		StyleProfile profile = cfg.profile;
-		ctx.drawText(client.textRenderer, Text.translatable("styleaura.profile.info",
+		Text thirdLine = Text.translatable("styleaura.profile.info",
 				profile == null ? 0 : profile.sampleCount,
 				profile == null ? 0 : profile.avgIntervalMs,
-				String.format(Locale.ROOT, "%.1f", profile == null ? 0f : profile.avgAimErrorDeg)),
-				x, y, 0xFFFFFF, true);
-		y += 10;
+				String.format(Locale.ROOT, "%.1f", profile == null ? 0f : profile.avgAimErrorDeg));
 
-		ctx.drawText(client.textRenderer, Text.translatable("styleaura.stats.line",
+		Text fourthLine = Text.translatable("styleaura.stats.line",
 				AuraStats.attacks, AuraStats.kills,
-				String.format(Locale.ROOT, "%.1f", AuraStats.avgDistance())),
-				x, y, 0xFFFFFF, true);
+				String.format(Locale.ROOT, "%.1f", AuraStats.avgDistance()));
+
+		if (!cfg.glassEnabled) {
+			ctx.drawText(client.textRenderer, firstLineText, x, y, cfg.textColor, true);
+			y += 10;
+			ctx.drawText(client.textRenderer, secondLine, x, y, cfg.textColor, true);
+			y += 10;
+			ctx.drawText(client.textRenderer, thirdLine, x, y, cfg.textColor, true);
+			y += 10;
+			ctx.drawText(client.textRenderer, fourthLine, x, y, cfg.textColor, true);
+			return;
+		}
+
+		// Liquid Glass: фон панели (shader/SIMPLE + один capture фона за кадр),
+		// тёмный хедер с акцентным заголовком, тёмные карточки строк.
+		TextRenderer textRenderer = client.textRenderer;
+		Text titleText = Text.translatable("styleaura.hud.title");
+		int pad = 6;
+		int headerH = 12;
+		int rowH = 12;
+		int rowGap = 2;
+		int contentW = textRenderer.getWidth(firstLine);
+		contentW = Math.max(contentW, textRenderer.getWidth(secondLine));
+		contentW = Math.max(contentW, textRenderer.getWidth(thirdLine));
+		contentW = Math.max(contentW, textRenderer.getWidth(fourthLine));
+		contentW = Math.max(contentW, textRenderer.getWidth(titleText));
+		int panelW = contentW + pad * 2;
+		int panelH = headerH + 2 + (4 * rowH + 3 * rowGap) + 4;
+
+		GlassRenderer.drawPanelBackground(ctx, cfg, x, y, panelW, panelH);
+		GlassRenderer.drawHeader(ctx, cfg, x, y, panelW, headerH);
+		ctx.drawText(textRenderer, titleText, x + pad, y + 2, cfg.accentColor, true);
+
+		int rowY = y + headerH + 2;
+		rowY = drawRowLine(ctx, cfg, textRenderer, firstLineText, x, pad, panelW, rowY, rowH);
+		rowY = drawRowLine(ctx, cfg, textRenderer, secondLine, x, pad, panelW, rowY, rowH);
+		rowY = drawRowLine(ctx, cfg, textRenderer, thirdLine, x, pad, panelW, rowY, rowH);
+		drawRowLine(ctx, cfg, textRenderer, fourthLine, x, pad, panelW, rowY, rowH);
+	}
+
+	private static int drawRowLine(DrawContext ctx, AuraConfig cfg, TextRenderer textRenderer, Text line,
+								   int x, int pad, int panelW, int rowY, int rowH) {
+		GlassRenderer.drawRow(ctx, cfg, x + 2, rowY, panelW - 4, rowH);
+		ctx.drawText(textRenderer, line, x + pad, rowY + 1, cfg.textColor, true);
+		return rowY + rowH + 2;
 	}
 
 	private static void drawBox(MatrixStack matrixStack, VertexConsumerProvider consumers) {

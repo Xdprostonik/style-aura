@@ -25,5 +25,11 @@
   "styleaura.profile.apply": "Применить сейчас",
   "styleaura.profile.info": "Профиль: %s замеров, %s мс, %s°",
   "styleaura.hud.toggle": "HUD: %s",
+  "styleaura.hud.title": "Style Aura",
+  "styleaura.glass.toggle": "Жидкое стекло: %s",
+  "styleaura.glass.mode": "Режим стекла: %s",
+  "styleaura.glass.mode.auto": "Авто",
+  "styleaura.glass.mode.shader": "Шейдер",
+  "styleaura.glass.mode.simple": "Простой",
   "styleaura.stats.line": "Удары: %s · Убийства: %s · Дистанция: %s"
 }
