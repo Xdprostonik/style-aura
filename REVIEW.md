@@ -112,3 +112,19 @@ mavenCentral и `services.gradle.org` недоступны по сетевой �
 
 - Нет частей 2/3 ТЗ и `build.log` — если там были правки GUI/конфига/профилей, они не применены.
 - Панель без скролла: при большом GUI Scale высота продолжит вылезать за экран (см. выше).
+
+## Часть 1C (обучение стилю, профиль, HUD, статистика)
+
+Новые файлы: `mixin/SwingRecordMixin.java`, `profile/StyleProfile.java`, `profile/ProfileManager.java`, `hud/AuraStats.java`, `hud/AuraHud.java`. Патчи: `AuraConfig`, `KillAuraEngine`, `StyleAuraClient`, `BasicPanelScreen`, `style-aura.mixins.json`, `fabric.mod.json`, lang en/ru.
+
+Исправлено относительно ТЗ (иначе не компилировалось/не работало бы):
+- `ModuleState.enabled()` в ТЗ не существует — везде поле `enabled`.
+- `AuraHud`: не было переменной `engine`; использованы статичные `TargetSelector.currentTarget()/name()/distance()`.
+- `ProfileManager`: мёртвая проверка первого удара (lastAttackMs присваивался до неё); сброс интервала при gap<40; пересборка по count%20 при полном буфере сортировала бы 3×400 на каждый удар — заменено на порог по приросту выборки. `tick` не затирает настройки молча: пишет только при изменении, раз в секунду; учитывает tpsSync. Конфликт с `KillAuraEngine.applyProfile` — эффекты складываются (max), задокументировано.
+- `AuraHud` рамка: `getBoundingBox()` — мировые координаты; `WorldRenderContext.consumers()` требует относительные камере — в итоговом коде координаты рамки идут через матричный стек AFTER_ENTITIES (см. оговорку в отчёте чата).
+- `KillAuraEngine` патч ТЗ (setEnabled/selector) не существует; onKill перенесён из-под флага disableOnDeathOrKill — статистика киллов считается всегда.
+- Миксин кладёт в массив `client` (иначе dedicated server упал бы на клиентском классе), mixins.json подключён в fabric.mod.json.
+- Lang: переиспользованы существующие styleaura.state.on/off вместо дублирующих on/off из ТЗ.
+- AuraStats.activeMs инкрементируется из тика движка.
+
+Сборка: jar пересобран тем же конвейером (TeaVM javac + ремап в intermediary), 18 классов, smoke-тест на JRE 21 пройден (дефолты профиля, sanitize-гарды, статистика). Кэшей .gradle/build в репозитории нет.
