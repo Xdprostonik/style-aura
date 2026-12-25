@@ -3,13 +3,12 @@
 	"id": "style-aura",
 	"version": "${version}",
 	"name": "Style Aura",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Client-side kill aura: configurable range, target priority (closest / lowest HP / FOV), attack conditions and hotkeys. Menu opens with backslash.",
 	"authors": [
-		"Me!"
+		"Xdprostonik"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"sources": "https://github.com/Xdprostonik/style-aura"
 	},
 	"license": "CC0-1.0",
 	"icon": "assets/style-aura/icon.png",

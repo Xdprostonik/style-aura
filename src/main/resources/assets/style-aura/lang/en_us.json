@@ -8,5 +8,18 @@
   "styleaura.screen.range_value": "Range: %s blocks",
   "styleaura.button.range.decrease": "-0.5",
   "styleaura.button.range.increase": "+0.5",
-  "styleaura.button.done": "Done"
+  "styleaura.button.done": "Done",
+  "styleaura.priority.label": "Priority: %s",
+  "styleaura.priority.closest": "Closest",
+  "styleaura.priority.lowhp": "Lowest HP",
+  "styleaura.priority.fov": "FOV",
+  "styleaura.condition.only_with_sword": "Only with sword: %s",
+  "styleaura.condition.dont_hit_while_mining": "Don't hit while mining: %s",
+  "styleaura.condition.dont_hit_in_inventory": "Don't hit in inventory: %s",
+  "styleaura.condition.dont_hit_while_eating": "Don't hit while eating: %s",
+  "styleaura.condition.disable_on_death_or_kill": "Disable on death/kill: %s",
+  "styleaura.state.on": "On",
+  "styleaura.state.off": "Off",
+  "styleaura.target.none": "Target: none",
+  "styleaura.target.status": "Target: %s (%s m)"
 }

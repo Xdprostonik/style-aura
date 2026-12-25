@@ -104,6 +104,14 @@ public final class KillAuraEngine {
             }
         }
 
+        // 4. Цель. Селектор дёргаем ДО анти-условий: иначе при блокировке
+        // (еда/инвентарь/добыча) состояние цели замораживалось и панель показывала призрака.
+        TargetSelector.tick(client, cfg);
+        PlayerEntity target = TargetSelector.currentTarget();
+        if (target == null) {
+            return;
+        }
+
         // 2. Анти-условия.
         boolean blocked =
                 (cfg.onlyWithSword && !(player.getMainHandStack().getItem() instanceof SwordItem))
@@ -115,20 +123,14 @@ public final class KillAuraEngine {
             return;
         }
 
-        // 4. Цель.
-        TargetSelector.tick(client, cfg);
-        PlayerEntity target = TargetSelector.currentTarget();
-        if (target == null) {
-            return;
-        }
-
         // 5. Интервал.
         applyProfile(cfg, player);
         long intervalMs = cfg.tpsSync
                 ? (long) cfg.intervalTicks * 50L
                 : (long) cfg.baseIntervalMs;
         intervalMs = Math.max(intervalMs, effectiveMinMs);
-        if (lastAttackMs != 0L && now - lastAttackMs < intervalMs) {
+        long sinceLastAttack = now - lastAttackMs;
+        if (lastAttackMs != 0L && sinceLastAttack >= 0L && sinceLastAttack < intervalMs) {
             return;
         }
 

@@ -17,6 +17,12 @@ public final class HotkeyPoller {
 
 	public static void onEndClientTick(MinecraftClient client) {
 		AuraConfig config = ConfigManager.get();
+		// До создания окна (ранние тики/перезапуск) getWindow() может быть null.
+		if (client.getWindow() == null) {
+			previousHotkeyDown = false;
+			previousPanelKeyDown = false;
+			return;
+		}
 		long windowHandle = client.getWindow().getHandle();
 		boolean hotkeyDown = config.hotkeyType == AuraConfig.HotkeyType.KEYBOARD
 				? isKeyDown(windowHandle, config.hotkeyCode)
