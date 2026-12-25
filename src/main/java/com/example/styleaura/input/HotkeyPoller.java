@@ -19,8 +19,8 @@ public final class HotkeyPoller {
 		AuraConfig config = ConfigManager.get();
 		long windowHandle = client.getWindow().getHandle();
 		boolean hotkeyDown = config.hotkeyType == AuraConfig.HotkeyType.KEYBOARD
-				? InputUtil.isKeyPressed(windowHandle, config.hotkeyCode)
-				: GLFW.glfwGetMouseButton(windowHandle, config.hotkeyCode) == GLFW.GLFW_PRESS;
+				? isKeyDown(windowHandle, config.hotkeyCode)
+				: isMouseButtonDown(windowHandle, config.hotkeyCode);
 		boolean panelKeyDown = InputUtil.isKeyPressed(windowHandle, GLFW.GLFW_KEY_BACKSLASH);
 		boolean hotkeyPressed = hotkeyDown && !previousHotkeyDown;
 		boolean panelKeyPressed = panelKeyDown && !previousPanelKeyDown;
@@ -37,5 +37,20 @@ public final class HotkeyPoller {
 		if (hotkeyPressed) {
 			ModuleState.enabled = !ModuleState.enabled;
 		}
+	}
+
+	// Невалидный код → GLFW_INVALID_ENUM в error-callback каждый тик; поэтому диапазон проверяем сами.
+	private static boolean isKeyDown(long windowHandle, int key) {
+		if (key < GLFW.GLFW_KEY_SPACE || key > GLFW.GLFW_KEY_LAST) {
+			return false;
+		}
+		return InputUtil.isKeyPressed(windowHandle, key);
+	}
+
+	private static boolean isMouseButtonDown(long windowHandle, int button) {
+		if (button < GLFW.GLFW_MOUSE_BUTTON_1 || button > GLFW.GLFW_MOUSE_BUTTON_LAST) {
+			return false;
+		}
+		return GLFW.glfwGetMouseButton(windowHandle, button) == GLFW.GLFW_PRESS;
 	}
 }

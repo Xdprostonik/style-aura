@@ -19,9 +19,6 @@
 			"com.example.styleaura.StyleAuraClient"
 		]
 	},
-	"mixins": [
-		"style-aura.mixins.json"
-	],
 	"depends": {
 		"fabricloader": ">=0.18.4",
 		"minecraft": "~1.21.4",
