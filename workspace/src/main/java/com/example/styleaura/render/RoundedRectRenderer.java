@@ -3,10 +3,9 @@ package com.example.styleaura.render;
 import net.minecraft.client.gui.DrawContext;
 
 /**
- * Скруглённые прямоугольники на чистом {@link DrawContext#fill} — SIMPLE-fallback
- * Liquid Glass без кастомных шейдеров. Ширины строк углов предрасчитаны в кэш
- * по радиусу 0..16 (никаких аллокаций в рендере), крайние пиксели углов рисуются
- * с половинной альфой как дешёвое полупиксельное AA.
+ * Скруглённые прямоугольники для SIMPLE-пути и контролов (без кастомных шейдеров).
+ * Заливка — горизонтальные полосы по кэшу ширин строк радиуса 0..25;
+ * край угловых строк дополнительно рисуется с половинной альфой (дешёвое AA).
  */
 public final class RoundedRectRenderer {
 	public static final int CORNER_TOP_LEFT = 1;
@@ -16,15 +15,16 @@ public final class RoundedRectRenderer {
 	public static final int CORNERS_ALL = CORNER_TOP_LEFT | CORNER_TOP_RIGHT
 			| CORNER_BOTTOM_RIGHT | CORNER_BOTTOM_LEFT;
 
+	private static final int MAX_RADIUS = 25;
 	private static final int[][] ROW_INSETS = buildInsets();
 
 	private RoundedRectRenderer() {
 	}
 
 	private static int[][] buildInsets() {
-		int[][] insets = new int[17][];
+		int[][] insets = new int[MAX_RADIUS + 1][];
 		insets[0] = new int[0];
-		for (int r = 1; r <= 16; r++) {
+		for (int r = 1; r <= MAX_RADIUS; r++) {
 			int[] rows = new int[r];
 			for (int i = 0; i < r; i++) {
 				double cy = i + 0.5;
@@ -47,11 +47,13 @@ public final class RoundedRectRenderer {
 			ctx.fill(x, y, x + w, y + h, color);
 			return;
 		}
+		r = Math.min(r, MAX_RADIUS);
 		int[] rows = ROW_INSETS[r];
 		boolean tl = (corners & CORNER_TOP_LEFT) != 0;
 		boolean tr = (corners & CORNER_TOP_RIGHT) != 0;
 		boolean bl = (corners & CORNER_BOTTOM_LEFT) != 0;
 		boolean br = (corners & CORNER_BOTTOM_RIGHT) != 0;
+
 		for (int i = 0; i < r; i++) {
 			int insetTl = tl ? rows[i] : 0;
 			int insetTr = tr ? rows[i] : 0;
@@ -85,8 +87,8 @@ public final class RoundedRectRenderer {
 	}
 
 	/**
-	 * Панель в SIMPLE-режиме: полупрозрачная заливка тоном стекла плюс тонкий
-	 * светлый контур-блик (верх ярче, низ слабее, бока — между ними).
+	 * Панель SIMPLE-пути: полупрозрачная заливка тоном + тонкий блик по контуру
+	 * (верхняя кромка ярче, нижняя слабее, боковые — между ними).
 	 */
 	public static void drawPanel(DrawContext ctx, int x, int y, int w, int h, int radius,
 								 int fillColor, int topHighlight, int sideHighlight, int bottomHighlight) {

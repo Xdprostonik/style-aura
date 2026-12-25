@@ -32,9 +32,9 @@ public final class AuraConfig {
 	public boolean menuRefraction = true;
 	public boolean menuInnerShadow = true;
 	public int menuTintColor = 0xFF5B2FC9;
-	public int menuOpacity = 120;
+	public int menuOpacity = 110;
 	public int menuCornerRadius = 14;
-	public int menuBlurRadius = 6;
+	public int menuBlurRadius = 8;
 	public float menuDistortion = 1.2f;
 	public int menuHighlight = 35;
 	public float menuScale = 1.0f;

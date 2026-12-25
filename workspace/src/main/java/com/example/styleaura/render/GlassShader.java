@@ -19,11 +19,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Кастомный core-шейдер жидкого стекла (SDF-скругление, преломление у краёв,
- * poisson-размытие фона, блик по контуру). Ключ регистрируется в ShaderProgramKeys
- * при инициализации клиента; программа достаётся через ShaderLoader и ставится
- * глобальным шейдером RenderSystem на время отрисовки квада.
- * После первой ошибки {@code failed} навсегда true — вызывающий код уходит в SIMPLE.
+ * Экранный квад Liquid Glass поверх захваченного фона. Ключ шейдера
+ * регистрируется на старте клиента; программа достаётся из ShaderLoader,
+ * ставится глобальным шейдером RenderSystem на время одного квада.
+ * Все размеры/радиусы — в GUI-пикселях, в framebuffer-пиксели умножаются здесь.
+ * Любая ошибка — latch до конца сессии (вызывающий уйдёт в SIMPLE).
  */
 public final class GlassShader {
 	private static final Logger LOGGER = LoggerFactory.getLogger("style-aura");
@@ -47,11 +47,12 @@ public final class GlassShader {
 	}
 
 	public static boolean draw(DrawContext ctx, MinecraftClient client,
-							   int x, int y, int w, int h, int tintColor, float opacity,
-							   int cornerRadiusGuiPx, float distortion, float blurRadiusGuiPx,
-							   float edgeWidthGuiPx, float highlight, float innerShadow,
+							   int x, int y, int w, int h,
+							   int tintColor, float opacity, int cornerRadiusGuiPx,
+							   float distortion, float blurRadiusGuiPx, float edgeWidthGuiPx,
+							   float highlight, float innerShadow,
 							   int backdropTexture, int fbWidth, int fbHeight, float guiScale) {
-		if (failed || ctx == null || client == null) {
+		if (failed || ctx == null || client == null || w <= 0 || h <= 0) {
 			return false;
 		}
 		try {
@@ -83,7 +84,7 @@ public final class GlassShader {
 			Matrix4f matrix = ctx.getMatrices().peek().getPositionMatrix();
 			BufferBuilder buffer = Tessellator.getInstance()
 					.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION);
-			// Квад чуть шире прямоугольника, чтобы 1px AA-бахрома на границах затенялась шейдером.
+			// Квад на пиксель шире прямоугольника — AA-бахрома шейдера ложится ровно на границу.
 			buffer.vertex(matrix, x - 1, y - 1, 50.0f);
 			buffer.vertex(matrix, x - 1, y + h + 1, 50.0f);
 			buffer.vertex(matrix, x + w + 1, y + h + 1, 50.0f);
@@ -104,7 +105,6 @@ public final class GlassShader {
 				RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 				RenderSystem.setShaderTexture(0, 0);
 			} catch (Throwable ignored) {
-				// Состояние уже испорчено падением выше; latch failed гарантирует SIMPLE дальше.
 				LOGGER.debug("Liquid Glass: state reset after shader failure also failed", ignored);
 			}
 			return false;
