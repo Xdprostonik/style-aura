@@ -1,6 +1,5 @@
 package com.example.styleaura.render;
 
-import com.example.styleaura.config.AuraConfig;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Defines;
@@ -47,10 +46,12 @@ public final class GlassShader {
 		return failed;
 	}
 
-	public static boolean draw(DrawContext ctx, MinecraftClient client, AuraConfig cfg,
-							   int x, int y, int w, int h, int backdropTexture,
-							   int fbWidth, int fbHeight, float guiScale) {
-		if (failed || ctx == null || client == null || cfg == null) {
+	public static boolean draw(DrawContext ctx, MinecraftClient client,
+							   int x, int y, int w, int h, int tintColor, float opacity,
+							   int cornerRadiusGuiPx, float distortion, float blurRadiusGuiPx,
+							   float edgeWidthGuiPx, float highlight, float innerShadow,
+							   int backdropTexture, int fbWidth, int fbHeight, float guiScale) {
+		if (failed || ctx == null || client == null) {
 			return false;
 		}
 		try {
@@ -63,18 +64,18 @@ public final class GlassShader {
 			shader.getUniformOrDefault("RectPos").set(x * guiScale, y * guiScale);
 			shader.getUniformOrDefault("RectSize").set(w * guiScale, h * guiScale);
 			shader.getUniformOrDefault("GuiScale").set(guiScale);
-			shader.getUniformOrDefault("CornerRadius").set(cfg.cornerRadius * guiScale);
-			shader.getUniformOrDefault("EdgeWidth").set(cfg.distortionEdgeWidth * guiScale);
-			shader.getUniformOrDefault("Distortion").set(cfg.distortionStrength);
-			shader.getUniformOrDefault("BlurRadius").set(cfg.blurRadius * guiScale);
-			int tint = cfg.glassTintColor;
+			shader.getUniformOrDefault("CornerRadius").set(cornerRadiusGuiPx * guiScale);
+			shader.getUniformOrDefault("EdgeWidth").set(edgeWidthGuiPx * guiScale);
+			shader.getUniformOrDefault("Distortion").set(distortion);
+			shader.getUniformOrDefault("BlurRadius").set(blurRadiusGuiPx * guiScale);
 			shader.getUniformOrDefault("TintColor").set(
-					((tint >>> 16) & 0xFF) / 255.0f,
-					((tint >>> 8) & 0xFF) / 255.0f,
-					(tint & 0xFF) / 255.0f,
-					((tint >>> 24) & 0xFF) / 255.0f);
-			shader.getUniformOrDefault("Opacity").set(cfg.glassOpacity);
-			shader.getUniformOrDefault("Highlight").set(cfg.borderHighlight);
+					((tintColor >>> 16) & 0xFF) / 255.0f,
+					((tintColor >>> 8) & 0xFF) / 255.0f,
+					(tintColor & 0xFF) / 255.0f,
+					((tintColor >>> 24) & 0xFF) / 255.0f);
+			shader.getUniformOrDefault("Opacity").set(opacity);
+			shader.getUniformOrDefault("Highlight").set(highlight);
+			shader.getUniformOrDefault("InnerShadow").set(innerShadow);
 
 			RenderSystem.setShader(shader);
 			RenderSystem.setShaderTexture(0, backdropTexture);

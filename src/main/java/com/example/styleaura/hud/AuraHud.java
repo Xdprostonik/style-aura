@@ -5,7 +5,7 @@ import com.example.styleaura.config.ConfigManager;
 import com.example.styleaura.core.ModuleState;
 import com.example.styleaura.core.TargetSelector;
 import com.example.styleaura.profile.StyleProfile;
-import com.example.styleaura.render.GlassRenderer;
+import com.example.styleaura.render.RoundedRectRenderer;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
@@ -48,6 +48,108 @@ public final class AuraHud {
 		});
 	}
 
+	// Компоновка тёмной карточки HUD (без стекла): заголовок, разделитель, 4 строки текста.
+	private static final int PAD = 6;
+	private static final int PANEL_H = 59;
+	private static final int LINES_Y = 16;
+	private static final int LINE_STEP = 10;
+
+	/** Собранные строки HUD и ширина самой длинной из них. */
+	public static final class Lines {
+		public Text title;
+		public Text first;
+		public Text second;
+		public Text third;
+		public Text fourth;
+		public int contentW;
+	}
+
+	public static Lines buildLines(AuraConfig cfg, MinecraftClient client) {
+		Lines lines = new Lines();
+		String firstLine = (ModuleState.enabled ? "§aKillAura ON" : "§7KillAura OFF")
+				+ "§r  |  §b" + cfg.priority.name()
+				+ "§r  |  R: " + String.format(Locale.ROOT, "%.1f", cfg.range);
+		// §-коды парсит Text.of (StringVisitable); Text.literal оставил бы их сырым текстом.
+		lines.title = Text.translatable("styleaura.hud.title");
+		lines.first = Text.of(firstLine);
+
+		PlayerEntity target = TargetSelector.currentTarget();
+		lines.second = target == null
+				? Text.translatable("styleaura.target.none")
+				: Text.translatable("styleaura.target.status", TargetSelector.name(),
+						String.format(Locale.ROOT, "%.1f", TargetSelector.distance()));
+
+		StyleProfile profile = cfg.profile;
+		lines.third = Text.translatable("styleaura.profile.info",
+				profile == null ? 0 : profile.sampleCount,
+				profile == null ? 0 : profile.avgIntervalMs,
+				String.format(Locale.ROOT, "%.1f", profile == null ? 0f : profile.avgAimErrorDeg));
+
+		lines.fourth = Text.translatable("styleaura.stats.line",
+				AuraStats.attacks, AuraStats.kills,
+				String.format(Locale.ROOT, "%.1f", AuraStats.avgDistance()));
+
+		TextRenderer tr = client.textRenderer;
+		int w = tr.getWidth(firstLine);
+		w = Math.max(w, tr.getWidth(lines.second));
+		w = Math.max(w, tr.getWidth(lines.third));
+		w = Math.max(w, tr.getWidth(lines.fourth));
+		w = Math.max(w, tr.getWidth(lines.title));
+		lines.contentW = w;
+		return lines;
+	}
+
+	public static int panelWidth(Lines lines) {
+		return lines.contentW + PAD * 2;
+	}
+
+	public static int panelHeight() {
+		return PANEL_H;
+	}
+
+	public static float hudScale(AuraConfig cfg) {
+		float s = cfg.hudScale;
+		if (!Float.isFinite(s)) {
+			s = 1.0f;
+		}
+		return Math.max(0.5f, Math.min(2.0f, s));
+	}
+
+	/**
+	 * Тёмная карточка HUD в точке (x, y): 1px акцентная рамка, полупрозрачный фон,
+	 * акцентный заголовок с разделителем, строки в textColor. Масштаб — матрицей вокруг (x, y).
+	 * Используется и обычным HUD, и экраном перетаскивания.
+	 */
+	public static void drawCard(DrawContext ctx, AuraConfig cfg, MinecraftClient client, Lines lines, int x, int y) {
+		int w = panelWidth(lines);
+		int h = PANEL_H;
+		int r = Math.max(0, Math.min(15, cfg.hudCornerRadius));
+		float s = hudScale(cfg);
+
+		MatrixStack matrices = ctx.getMatrices();
+		matrices.push();
+		matrices.translate(x, y, 0.0f);
+		matrices.scale(s, s, 1.0f);
+		matrices.translate(-x, -y, 0.0f);
+
+		RoundedRectRenderer.fillRounded(ctx, x, y, w, h, r, cfg.accentColor, RoundedRectRenderer.CORNERS_ALL);
+		int alpha = Math.max(0, Math.min(255, cfg.hudBgOpacity));
+		int bg = (cfg.hudBgColor & 0x00FFFFFF) | (alpha << 24);
+		RoundedRectRenderer.fillRounded(ctx, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), bg,
+				RoundedRectRenderer.CORNERS_ALL);
+
+		TextRenderer tr = client.textRenderer;
+		ctx.drawText(tr, lines.title, x + PAD, y + 1, cfg.accentColor, true);
+		int divider = (110 << 24) | (cfg.accentColor & 0x00FFFFFF);
+		ctx.fill(x + PAD, y + 12, x + w - PAD, y + 13, divider);
+		ctx.drawText(tr, lines.first, x + PAD, y + LINES_Y, cfg.textColor, true);
+		ctx.drawText(tr, lines.second, x + PAD, y + LINES_Y + LINE_STEP, cfg.textColor, true);
+		ctx.drawText(tr, lines.third, x + PAD, y + LINES_Y + LINE_STEP * 2, cfg.textColor, true);
+		ctx.drawText(tr, lines.fourth, x + PAD, y + LINES_Y + LINE_STEP * 3, cfg.textColor, true);
+
+		matrices.pop();
+	}
+
 	private static void draw(DrawContext ctx) {
 		AuraConfig cfg = ConfigManager.get();
 		if (!cfg.hudEnabled) {
@@ -57,73 +159,15 @@ public final class AuraHud {
 		if (client == null || client.player == null || client.options == null || client.options.hudHidden) {
 			return;
 		}
-		int x = 4;
-		int y = 4;
-		String firstLine = (ModuleState.enabled ? "§aKillAura ON" : "§7KillAura OFF")
-				+ "§r  |  §b" + cfg.priority.name()
-				+ "§r  |  R: " + String.format(Locale.ROOT, "%.1f", cfg.range);
-		// §-коды парсит Text.of (StringVisitable); Text.literal оставил бы их сырым текстом.
-		Text firstLineText = Text.of(firstLine);
-
-		PlayerEntity target = TargetSelector.currentTarget();
-		Text secondLine = target == null
-				? Text.translatable("styleaura.target.none")
-				: Text.translatable("styleaura.target.status", TargetSelector.name(),
-						String.format(Locale.ROOT, "%.1f", TargetSelector.distance()));
-
-		StyleProfile profile = cfg.profile;
-		Text thirdLine = Text.translatable("styleaura.profile.info",
-				profile == null ? 0 : profile.sampleCount,
-				profile == null ? 0 : profile.avgIntervalMs,
-				String.format(Locale.ROOT, "%.1f", profile == null ? 0f : profile.avgAimErrorDeg));
-
-		Text fourthLine = Text.translatable("styleaura.stats.line",
-				AuraStats.attacks, AuraStats.kills,
-				String.format(Locale.ROOT, "%.1f", AuraStats.avgDistance()));
-
-		if (!cfg.glassEnabled) {
-			ctx.drawText(client.textRenderer, firstLineText, x, y, cfg.textColor, true);
-			y += 10;
-			ctx.drawText(client.textRenderer, secondLine, x, y, cfg.textColor, true);
-			y += 10;
-			ctx.drawText(client.textRenderer, thirdLine, x, y, cfg.textColor, true);
-			y += 10;
-			ctx.drawText(client.textRenderer, fourthLine, x, y, cfg.textColor, true);
-			return;
-		}
-
-		// Liquid Glass: фон панели (shader/SIMPLE + один capture фона за кадр),
-		// тёмный хедер с акцентным заголовком, тёмные карточки строк.
-		TextRenderer textRenderer = client.textRenderer;
-		Text titleText = Text.translatable("styleaura.hud.title");
-		int pad = 6;
-		int headerH = 12;
-		int rowH = 12;
-		int rowGap = 2;
-		int contentW = textRenderer.getWidth(firstLine);
-		contentW = Math.max(contentW, textRenderer.getWidth(secondLine));
-		contentW = Math.max(contentW, textRenderer.getWidth(thirdLine));
-		contentW = Math.max(contentW, textRenderer.getWidth(fourthLine));
-		contentW = Math.max(contentW, textRenderer.getWidth(titleText));
-		int panelW = contentW + pad * 2;
-		int panelH = headerH + 2 + (4 * rowH + 3 * rowGap) + 4;
-
-		GlassRenderer.drawPanelBackground(ctx, cfg, x, y, panelW, panelH);
-		GlassRenderer.drawHeader(ctx, cfg, x, y, panelW, headerH);
-		ctx.drawText(textRenderer, titleText, x + pad, y + 2, cfg.accentColor, true);
-
-		int rowY = y + headerH + 2;
-		rowY = drawRowLine(ctx, cfg, textRenderer, firstLineText, x, pad, panelW, rowY, rowH);
-		rowY = drawRowLine(ctx, cfg, textRenderer, secondLine, x, pad, panelW, rowY, rowH);
-		rowY = drawRowLine(ctx, cfg, textRenderer, thirdLine, x, pad, panelW, rowY, rowH);
-		drawRowLine(ctx, cfg, textRenderer, fourthLine, x, pad, panelW, rowY, rowH);
-	}
-
-	private static int drawRowLine(DrawContext ctx, AuraConfig cfg, TextRenderer textRenderer, Text line,
-								   int x, int pad, int panelW, int rowY, int rowH) {
-		GlassRenderer.drawRow(ctx, cfg, x + 2, rowY, panelW - 4, rowH);
-		ctx.drawText(textRenderer, line, x + pad, rowY + 1, cfg.textColor, true);
-		return rowY + rowH + 2;
+		Lines lines = buildLines(cfg, client);
+		float s = hudScale(cfg);
+		int effW = Math.round(panelWidth(lines) * s);
+		int effH = Math.round(PANEL_H * s);
+		int maxX = Math.max(0, client.getWindow().getScaledWidth() - effW);
+		int maxY = Math.max(0, client.getWindow().getScaledHeight() - effH);
+		int x = Math.max(0, Math.min(cfg.hudX, maxX));
+		int y = Math.max(0, Math.min(cfg.hudY, maxY));
+		drawCard(ctx, cfg, client, lines, x, y);
 	}
 
 	private static void drawBox(MatrixStack matrixStack, VertexConsumerProvider consumers) {

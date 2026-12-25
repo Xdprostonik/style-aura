@@ -18,20 +18,26 @@ public final class AuraConfig {
 	public boolean applyProfile = false;
 	public boolean hudEnabled = true;
 	public boolean hudShowTargetBox = true;
-	// Liquid Glass HUD: настройки стеклянной панели (shader/SIMPLE fallback, клампы — в sanitize()).
-	public boolean glassEnabled = true;
-	public GlassMode glassMode = GlassMode.AUTO;
-	public int glassTintColor = 0xFF5B2FC9;
-	public float glassOpacity = 0.45f;
-	public int cornerRadius = 8;
-	public float distortionStrength = 0.35f;
-	public int distortionEdgeWidth = 10;
-	public int blurRadius = 4;
-	public float borderHighlight = 0.30f;
 	public int accentColor = 0xFF5CE6A8;
 	public int textColor = 0xFFF0F0F5;
-	public int headerColor = 0xE61E1F22;
-	public int rowColor = 0xFF1E1F22;
+	// HUD: строгая тёмная карточка без стекла; позиция перетаскивается в HudDragScreen.
+	public int hudX = 4;
+	public int hudY = 4;
+	public int hudBgColor = 0xFF15161C;
+	public int hudBgOpacity = 215;
+	public int hudCornerRadius = 6;
+	public float hudScale = 1.0f;
+	// Меню настроек: Liquid Glass карточек (шейдер/SIMPLE fallback, клампы — в sanitize()).
+	public boolean menuGlassEnabled = true;
+	public boolean menuRefraction = true;
+	public boolean menuInnerShadow = true;
+	public int menuTintColor = 0xFF5B2FC9;
+	public int menuOpacity = 165;
+	public int menuCornerRadius = 14;
+	public int menuBlurRadius = 6;
+	public float menuDistortion = 1.2f;
+	public int menuHighlight = 35;
+	public float menuScale = 1.0f;
 	public StyleProfile profile = new StyleProfile();
 	public HotkeyType hotkeyType = HotkeyType.KEYBOARD;
 	public int hotkeyCode = GLFW.GLFW_KEY_R;
@@ -68,30 +74,30 @@ public final class AuraConfig {
 		if (!Float.isFinite(profile.avgDistance) || profile.avgDistance < 0) {
 			profile.avgDistance = 3.0f;
 		}
-		if (glassMode == null) {
-			glassMode = GlassMode.AUTO;
+		if (hudX < 0) {
+			hudX = 0;
 		}
-		if (!Float.isFinite(glassOpacity)) {
-			glassOpacity = 0.45f;
+		if (hudY < 0) {
+			hudY = 0;
 		}
-		glassOpacity = Math.max(0.0f, Math.min(1.0f, glassOpacity));
-		cornerRadius = Math.max(0, Math.min(16, cornerRadius));
-		if (!Float.isFinite(distortionStrength)) {
-			distortionStrength = 0.35f;
+		hudBgOpacity = Math.max(0, Math.min(255, hudBgOpacity));
+		hudCornerRadius = Math.max(0, Math.min(15, hudCornerRadius));
+		if (!Float.isFinite(hudScale)) {
+			hudScale = 1.0f;
 		}
-		distortionStrength = Math.max(0.0f, Math.min(1.0f, distortionStrength));
-		distortionEdgeWidth = Math.max(2, Math.min(24, distortionEdgeWidth));
-		blurRadius = Math.max(0, Math.min(8, blurRadius));
-		if (!Float.isFinite(borderHighlight)) {
-			borderHighlight = 0.30f;
+		hudScale = Math.max(0.5f, Math.min(2.0f, hudScale));
+		menuOpacity = Math.max(0, Math.min(255, menuOpacity));
+		menuCornerRadius = Math.max(0, Math.min(25, menuCornerRadius));
+		menuBlurRadius = Math.max(0, Math.min(8, menuBlurRadius));
+		if (!Float.isFinite(menuDistortion)) {
+			menuDistortion = 1.2f;
 		}
-		borderHighlight = Math.max(0.0f, Math.min(1.0f, borderHighlight));
-	}
-
-	public enum GlassMode {
-		AUTO,
-		SHADER,
-		SIMPLE
+		menuDistortion = Math.max(0.0f, Math.min(5.0f, menuDistortion));
+		menuHighlight = Math.max(0, Math.min(100, menuHighlight));
+		if (!Float.isFinite(menuScale)) {
+			menuScale = 1.0f;
+		}
+		menuScale = Math.max(0.5f, Math.min(1.5f, menuScale));
 	}
 
 	public enum Priority {

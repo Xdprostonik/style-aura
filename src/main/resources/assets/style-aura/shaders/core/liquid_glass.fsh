@@ -13,6 +13,7 @@ uniform float BlurRadius;
 uniform vec4 TintColor;
 uniform float Opacity;
 uniform float Highlight;
+uniform float InnerShadow;
 
 in vec2 vGuiPos;
 
@@ -77,6 +78,15 @@ void main() {
 	// Лёгкое осветление линзы у краёв.
 	float edgeGlow = (1.0 - smoothstep(0.0, max(EdgeWidth, 1.0), distInside)) * 0.10;
 	col += vec3(edgeGlow);
+
+	// Внутренняя тень: затемнение у внутренней стороны контура карточки.
+	float inner = (1.0 - smoothstep(0.0, max(EdgeWidth, 1.0) * 1.4, distInside)) * clamp(InnerShadow, 0.0, 1.0);
+	col *= (1.0 - inner * 0.38);
+
+	// Верхний градиентный блик: мягкое осветление верхней части карточки.
+	float vTop = clamp((fbPos.y - RectPos.y) / max(RectSize.y, 1.0), 0.0, 1.0);
+	float topFade = pow(1.0 - vTop, 2.0);
+	col += vec3(1.0) * topFade * Highlight * 0.10;
 
 	// Тонкий светлый блик по контуру (~1.5px): сверху ярче, снизу слабее.
 	float band = 1.0 - smoothstep(0.0, 1.5, distInside);
