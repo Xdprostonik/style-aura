@@ -11,9 +11,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Копирует содержимое главного framebuffer в отдельную текстуру фона для Liquid Glass.
- * Не более одного blit за кадр (вызов — один раз в начале отрисовки HUD-панели),
- * пересоздание буфера при ресайзе окна. Любая ошибка глушится в latch: дальше всегда SIMPLE.
+ * Захват фона для Liquid Glass: один glBlitFramebuffer главного буфера
+ * в отдельную текстуру за кадр (вызов — один раз в начале кадра экрана меню),
+ * пересоздание буфера при ресайзе. Первая ошибка — latch: дальше только SIMPLE.
  */
 public final class BackdropCapture {
 	private static final Logger LOGGER = LoggerFactory.getLogger("style-aura");
@@ -43,7 +43,7 @@ public final class BackdropCapture {
 		try {
 			Window window = client.getWindow();
 			Framebuffer main = client.getFramebuffer();
-			if (window == null || main == null) {
+			if (window == null || main == null || main.fbo == 0) {
 				return false;
 			}
 			int fbW = window.getFramebufferWidth();

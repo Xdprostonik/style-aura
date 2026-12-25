@@ -9,13 +9,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Фон карточек экрана настроек: Liquid Glass через шейдер (захват фона +
- * рефракция + внутренняя тень + блик) либо SIMPLE-заливка тоном меню.
- * При выключённом стекле меню, наличии Iris или залаченных ошибках — всегда SIMPLE.
- * HUD стекло не использует (тёмная карточка рисуется в AuraHud напрямую).
+ * Фон карточек меню: шейдерное стекло (захват фона + рефракция + внутренняя
+ * тень + блик) либо SIMPLE-полупрозрачная заливка. Шейдер участвует только
+ * когда стекло меню включено, Iris отсутствует, а latch-и ошибок чисты.
+ * Маппинг настроек меню в юниформы шейдера живёт здесь и только здесь.
  */
 public final class GlassRenderer {
 	private static final Logger LOGGER = LoggerFactory.getLogger("style-aura");
+
+	// Ширина зоны рефракции/внутренней тени у краёв карточки, GUI-пиксели.
+	private static final float EDGE_WIDTH_GUI_PX = 14.0f;
 
 	private static boolean irisChecked;
 	private static boolean irisPresent;
@@ -37,11 +40,12 @@ public final class GlassRenderer {
 							cfg.menuTintColor,
 							cfg.menuOpacity / 255.0f,
 							cfg.menuCornerRadius,
-							cfg.menuRefraction ? cfg.menuDistortion * 0.3f : 0.0f,
+							// Слайдер 0..5 -> юниформ 0..0.8 (0.8 — очень сильная линза у краёв).
+							cfg.menuRefraction ? cfg.menuDistortion * 0.16f : 0.0f,
 							(float) cfg.menuBlurRadius,
-							12.0f,
+							EDGE_WIDTH_GUI_PX,
 							cfg.menuHighlight / 100.0f,
-							cfg.menuInnerShadow ? 0.7f : 0.0f,
+							cfg.menuInnerShadow ? 0.8f : 0.0f,
 							BackdropCapture.textureId(),
 							window.getFramebufferWidth(), window.getFramebufferHeight(),
 							(float) window.getScaleFactor())) {
@@ -59,10 +63,7 @@ public final class GlassRenderer {
 	}
 
 	private static boolean useShader() {
-		if (GlassShader.failed() || BackdropCapture.failed()) {
-			return false;
-		}
-		return !irisPresent();
+		return !GlassShader.failed() && !BackdropCapture.failed() && !irisPresent();
 	}
 
 	private static boolean irisPresent() {
@@ -78,24 +79,19 @@ public final class GlassRenderer {
 	}
 
 	private static void drawSimpleCard(DrawContext ctx, AuraConfig cfg, int x, int y, int w, int h) {
-		int alpha = Math.max(0, Math.min(255, cfg.menuOpacity));
+		// SIMPLE держит ту же «честную» альфу, что и шейдер: база + доля от ползунка.
+		float opacity = Math.max(0, Math.min(255, cfg.menuOpacity)) / 255.0f;
+		int alpha = Math.round(255.0f * Math.max(0.0f, Math.min(0.9f, 0.26f + opacity * 0.58f)));
 		int fill = (cfg.menuTintColor & 0x00FFFFFF) | (alpha << 24);
 		float highlight = Math.max(0, Math.min(100, cfg.menuHighlight)) / 100.0f;
-		int top = mixTowardWhite(fill, highlight * 1.6f);
-		int side = mixTowardWhite(fill, highlight);
-		int bottom = mixTowardWhite(fill, highlight * 0.6f);
+		int top = mixTowardWhite(fill, highlight * 1.2f);
+		int side = mixTowardWhite(fill, highlight * 0.7f);
+		int bottom = mixTowardWhite(fill, highlight * 0.35f);
 		RoundedRectRenderer.drawPanel(ctx, x, y, w, h, cfg.menuCornerRadius, fill, top, side, bottom);
-		if (cfg.menuInnerShadow) {
-			// Дешёвая внутренняя тень: 2px затемнение по верхней и левой внутренним краям.
-			int shadow = (alpha / 3 << 24);
-			int r = Math.max(0, Math.min(cfg.menuCornerRadius, Math.min(w, h) / 2));
-			if (w > 4 && h > 4) {
-				ctx.fill(x + 1, y + 1, x + w - 1, y + 3, shadow);
-				ctx.fill(x + 1, y + 1, x + 3, y + h - 1, shadow);
-			}
-			if (r > 2) {
-				ctx.fill(x + r, y + 1, x + w - r, y + 3, shadow);
-			}
+		if (cfg.menuInnerShadow && w > 4 && h > 4) {
+			int shadow = (Math.max(0, Math.min(255, cfg.menuOpacity)) / 4 << 24);
+			ctx.fill(x + 1, y + 1, x + w - 1, y + 3, shadow);
+			ctx.fill(x + 1, y + 1, x + 3, y + h - 1, shadow);
 		}
 	}
 
