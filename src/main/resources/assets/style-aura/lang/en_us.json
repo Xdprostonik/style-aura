@@ -6,8 +6,6 @@
   "styleaura.button.module.enable": "Enable module",
   "styleaura.button.module.disable": "Disable module",
   "styleaura.screen.range_value": "Range: %s blocks",
-  "styleaura.button.range.decrease": "-0.5",
-  "styleaura.button.range.increase": "+0.5",
   "styleaura.button.done": "Done",
   "styleaura.priority.label": "Priority: %s",
   "styleaura.priority.closest": "Closest",
