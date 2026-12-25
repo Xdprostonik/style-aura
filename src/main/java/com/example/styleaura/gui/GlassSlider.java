@@ -93,7 +93,9 @@ public final class GlassSlider implements Control {
 					accentColor.getAsInt(), RoundedRectRenderer.CORNERS_ALL);
 		}
 		int cx = tx + fillW;
-		RoundedRectRenderer.fillRounded(ctx, cx - 5, ty - 3, 10, 10, 5, 0xFFFFFFFF, RoundedRectRenderer.CORNERS_ALL);
+		int thumbX = Math.max(tx - 2, Math.min(cx - 5, tx + tw - 8));
+		RoundedRectRenderer.fillRounded(ctx, thumbX, ty - 3, 10, 10, 5, 0xFFFFFFFF,
+				RoundedRectRenderer.CORNERS_ALL);
 	}
 
 	@Override

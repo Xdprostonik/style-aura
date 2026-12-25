@@ -50,8 +50,8 @@ public final class AuraHud {
 
 	// Компоновка тёмной карточки HUD (без стекла): заголовок, разделитель, 4 строки текста.
 	private static final int PAD = 6;
-	private static final int PANEL_H = 59;
-	private static final int LINES_Y = 16;
+	private static final int PANEL_H = 60;
+	private static final int LINES_Y = 17;
 	private static final int LINE_STEP = 10;
 
 	/** Собранные строки HUD и ширина самой длинной из них. */
