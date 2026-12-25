@@ -92,7 +92,7 @@ void main() {
 	float band = 1.0 - smoothstep(0.0, 1.5, distInside);
 	float vT = clamp((fbPos.y - RectPos.y) / max(RectSize.y, 1.0), 0.0, 1.0);
 	float hf = mix(1.6, 0.6, vT);
-	col += vec3(1.0) * band * Highlight * hf * 0.55;
+	col += vec3(1.0) * band * Highlight * hf * 0.42;
 
 	float alpha = coverage * clamp(0.35 + Opacity * 1.2, 0.0, 0.92) * TintColor.a;
 	fragColor = vec4(clamp(col, 0.0, 1.0), alpha) * ColorModulator;

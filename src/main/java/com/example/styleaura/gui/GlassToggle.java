@@ -64,16 +64,29 @@ public final class GlassToggle implements Control {
 
 		ctx.drawText(textRenderer, label, x, y + (h - 9) / 2, textColor.getAsInt(), false);
 
-		int pw = 34;
-		int ph = Math.min(18, h);
+		int pw = 36;
+		int ph = Math.min(20, h);
+		if (ph < 12) {
+			ph = h;
+		}
 		int px = x + w - pw;
 		int py = y + (h - ph) / 2;
-		int track = value ? accentColor.getAsInt() : 0xFF3A3B42;
+		int track = value ? mixTowardBlack(accentColor.getAsInt(), 0.12f) : 0xFF33343D;
 		RoundedRectRenderer.fillRounded(ctx, px, py, pw, ph, ph / 2, track, RoundedRectRenderer.CORNERS_ALL);
-		int knob = ph - 4;
-		int kx = px + 2 + Math.round(anim * (pw - knob - 4));
-		RoundedRectRenderer.fillRounded(ctx, kx, py + 2, knob, knob, knob / 2, 0xFFFFFFFF,
+		int knob = ph - 6;
+		int kx = px + 3 + Math.round(anim * (pw - knob - 6));
+		int knobColor = value ? 0xFF14151A : 0xFF9A9BA4;
+		RoundedRectRenderer.fillRounded(ctx, kx, py + 3, knob, knob, knob / 2, knobColor,
 				RoundedRectRenderer.CORNERS_ALL);
+	}
+
+	private static int mixTowardBlack(int argb, float t) {
+		float f = Math.max(0.0f, Math.min(1.0f, t));
+		int a = (argb >>> 24) & 0xFF;
+		int r = Math.round(((argb >>> 16) & 0xFF) * (1.0f - f));
+		int g = Math.round(((argb >>> 8) & 0xFF) * (1.0f - f));
+		int b = Math.round((argb & 0xFF) * (1.0f - f));
+		return (a << 24) | (r << 16) | (g << 8) | b;
 	}
 
 	@Override
