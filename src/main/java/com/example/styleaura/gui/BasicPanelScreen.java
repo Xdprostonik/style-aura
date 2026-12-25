@@ -361,7 +361,14 @@ public final class BasicPanelScreen extends Screen {
 		card.controls.add(new ColorSwatch(innerX, cy, innerW, rowToggleH, this.textRenderer,
 				Text.translatable("styleaura.menu.color"),
 				() -> cfg.menuTintColor, () -> openPalette(ColorPaletteOverlay.Target.MENU), textColorSupplier()));
-		cy += rowToggleH;
+		cy += rowToggleH + rowGap;
+		card.controls.add(new GlassButton(innerX, cy, innerW, rowButtonH, this.textRenderer,
+				Text.translatable("styleaura.menu.reset_view"), () -> {
+					cfg.resetVisualSettings();
+					ConfigManager.markDirty();
+					this.buildLayout();
+				}, accentSupplier(), textColorSupplier()));
+		cy += rowButtonH;
 		return cy + PAD - y;
 	}
 

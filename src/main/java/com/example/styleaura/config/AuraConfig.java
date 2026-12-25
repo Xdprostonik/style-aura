@@ -18,7 +18,7 @@ public final class AuraConfig {
 	public boolean applyProfile = false;
 	public boolean hudEnabled = true;
 	public boolean hudShowTargetBox = true;
-	public int accentColor = 0xFF5CE6A8;
+	public int accentColor = 0xFF8B5CF6;
 	public int textColor = 0xFFF0F0F5;
 	// HUD: строгая тёмная карточка без стекла; позиция перетаскивается в HudDragScreen.
 	public int hudX = 4;
@@ -31,19 +31,48 @@ public final class AuraConfig {
 	public boolean menuGlassEnabled = true;
 	public boolean menuRefraction = true;
 	public boolean menuInnerShadow = true;
-	public int menuTintColor = 0xFF5B2FC9;
-	public int menuOpacity = 110;
-	public int menuCornerRadius = 14;
-	public int menuBlurRadius = 8;
+	public int menuTintColor = 0xFF7C3AED;
+	public int menuOpacity = 80;
+	public int menuCornerRadius = 16;
+	public int menuBlurRadius = 4;
 	public float menuDistortion = 1.2f;
-	public int menuHighlight = 35;
+	public int menuHighlight = 30;
 	public float menuScale = 1.0f;
 	public StyleProfile profile = new StyleProfile();
 	public HotkeyType hotkeyType = HotkeyType.KEYBOARD;
 	public int hotkeyCode = GLFW.GLFW_KEY_R;
 
+	/**
+	 * Сброс только визуальных настроек (стекло меню, HUD-карточка, акцент) к эталонным
+	 * значениям. Функциональные настройки (дистанция, приоритет, условия, профиль,
+	 * позиция HUD) не трогает. Вызывается при миграции старого конфига и кнопкой в GUI.
+	 */
+	public void resetVisualSettings() {
+		accentColor = 0xFF8B5CF6;
+		hudBgColor = 0xFF15161C;
+		hudBgOpacity = 215;
+		hudCornerRadius = 6;
+		hudScale = 1.0f;
+		menuGlassEnabled = true;
+		menuRefraction = true;
+		menuInnerShadow = true;
+		menuTintColor = 0xFF7C3AED;
+		menuOpacity = 80;
+		menuCornerRadius = 16;
+		menuBlurRadius = 4;
+		menuDistortion = 1.2f;
+		menuHighlight = 30;
+		menuScale = 1.0f;
+	}
+
 	public void sanitize() {
-		schemaVersion = 1;
+		// Миграция: конфиги, сохранённые старой версией (schemaVersion 1), один раз
+		// сбрасывают визуал к новым эталонным значениям — иначе сохранённые
+		// menuOpacity/tint навсегда перекрывают дефолты в коде.
+		if (schemaVersion < 2) {
+			resetVisualSettings();
+			schemaVersion = 2;
+		}
 		if (!Double.isFinite(range)) {
 			range = 3.0;
 		}

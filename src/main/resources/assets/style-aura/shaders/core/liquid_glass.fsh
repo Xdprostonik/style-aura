@@ -97,7 +97,13 @@ void main() {
 	float hf = mix(1.6, 0.6, vT);
 	col += vec3(1.0) * band * clamp(Highlight, 0.0, 1.0) * hf * 0.35;
 
+	// Тонкая рамка по контуру цветом тинта — видна при любой прозрачности стекла.
+	float borderBand = 1.0 - smoothstep(0.0, 1.5, distInside);
+	vec3 borderColor = mix(TintColor.rgb, vec3(1.0), 0.18);
+	col = mix(col, borderColor, borderBand * 0.85);
+
 	// Честная альфа: при Opacity=0 стекло почти прозрачно, при 1 — плотное, но не монолит.
-	float alpha = coverage * clamp(0.26 + opacity * 0.58, 0.0, 0.9) * TintColor.a;
+	float alpha = clamp(0.15 + opacity * 0.55, 0.0, 0.85) * coverage * TintColor.a;
+	alpha = max(alpha, coverage * borderBand * 0.9 * TintColor.a);
 	fragColor = vec4(clamp(col, 0.0, 1.0), alpha) * ColorModulator;
 }
