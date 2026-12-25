@@ -149,3 +149,23 @@ HUD (`AuraHud`): стеклянная панель 4,4 со скругление
 - Юниформы `ModelViewMat/ProjMat/ColorModulator` выставляются drawWithGlobalProgram, как в тестмоде Fabric; свои юниформы — до отрисовки, после `bind()`.
 - При Iris включён SHADER/SIMPLE жёстко в SIMPLE (AUTO и явный SHADER).
 - Панель настроек стала выше на 20px: при очень большом GUI Scale нижние кнопки могут уехать за экран.
+
+## GUI/HUD переработка: стеклянное меню + тёмный HUD + палитра
+
+По внешнему промту (адаптировано под style-aura): рендер-пайплайн разделён — экран настроек полностью на Liquid Glass, HUD — строгая тёмная карточка без шейдера.
+
+GUI: `BasicPanelScreen` переписан на сетку из трёх независимых карточек («Style Aura», «Настройки HUD», «Стекло меню») с кастомными контролами (новые файлы `gui/Control`, `GlassToggle` с анимацией ползунка, `GlassSlider` с числовым значением справа, `GlassButton`, `ColorSwatch`) — ванильные ButtonWidget/SliderWidget из экрана убраны. Фон карточек — `GlassRenderer.drawCardBackground` (backdrop capture + шейдер с рефракцией/внутренней тенью/бликом, SIMPLE fallback); ванильный blur фона экрана отключён (renderBackground пуст). Статусные строки модуля/профиля/цели сохранены внутри первой карточки.
+
+HUD: `AuraHud` рисует тёмную карточку (RoundedRectRenderer): акцентная 1px рамка, фон hudBgColor с прозрачностью hudBgOpacity, скругление hudCornerRadius 0–15, масштаб hudScale 0.5–2.0 (матрица вокруг левого верхнего угла), позиция hudX/hudY из конфига с клампом по экрану. Перетаскивание — `HudDragScreen`: панель за курсором, клик сохраняет, Esc отменяет, возврат в родительское меню.
+
+Палитра: `ColorPaletteOverlay` — модальное окно с затемнением, вкладки HUD/Меню/Акцент, SV-квадрат (fillGradient по столбцам), полоса оттенка с ползунком, предпросмотр + #AARRGGBB, альфа-слайдер на шахматке, HEX-поле 6/8 знаков с синхронизацией, 6 пресетов, «Готово». Коммит цвета — при смене вкладки, Esc и «Готово»; сохранение в JSON — существующий ConfigManager (markDirty + flush при закрытии).
+
+Конфиг: удалены поля стекла HUD (glassEnabled/GlassMode/glassTintColor/glassOpacity/cornerRadius/distortion*/borderHighlight/headerColor/rowColor), добавлены hudX/hudY/hudBgColor/hudBgOpacity/hudCornerRadius/hudScale и menuGlassEnabled/menuRefraction/menuInnerShadow/menuTintColor/menuOpacity/menuCornerRadius/menuBlurRadius/menuDistortion/menuHighlight/menuScale; все клампы — в sanitize(). Шейдер liquid_glass получил юниформ InnerShadow и верхний градиентный блик.
+
+Сборка: jar пересобран конвейером (TeaVM javac + ремап intermediary + splice): 42 entries (+контролы/палитра/drag-экран, −RangeSlider/$GlassMode). Валидация: testzip=None, структурный парсинг точен, NT-скан CP чист (остался только предсуществующий getString в старом TargetSelector — в yarn-снимке yarn 1.21.4 у StringVisitable нет маппинга getString; не регрессия этого коммита, проверить в игре при наличии цели). Gradle-сборка не запускалась — проверить локально.
+
+Под вопросом при запуске:
+- Своя мини-HEX-полевина палитры (фокус всегда при открытом окне, ввод 0-9a-f) — проверить Backspace/Enter.
+- Перетаскивание HUD: Screen-координаты мыши и кламп по scaledWidth/Height.
+- menuScale перестраивает сетку при отпускании слайдера; при меньшем окне карточки могут уйти за экран (как раньше у панелей без скролла).
+- Публичность Framebuffer.fbo/colorAttachment (как раньше).
