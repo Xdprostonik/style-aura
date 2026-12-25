@@ -8,5 +8,18 @@
   "styleaura.screen.range_value": "Дистанция: %s блоков",
   "styleaura.button.range.decrease": "-0.5",
   "styleaura.button.range.increase": "+0.5",
-  "styleaura.button.done": "Готово"
+  "styleaura.button.done": "Готово",
+  "styleaura.priority.label": "Приоритет: %s",
+  "styleaura.priority.closest": "Ближайший",
+  "styleaura.priority.lowhp": "Меньше всего HP",
+  "styleaura.priority.fov": "В прицеле",
+  "styleaura.condition.only_with_sword": "Только с мечом: %s",
+  "styleaura.condition.dont_hit_while_mining": "Не бить при добыче: %s",
+  "styleaura.condition.dont_hit_in_inventory": "Не бить в инвентаре: %s",
+  "styleaura.condition.dont_hit_while_eating": "Не бить при еде: %s",
+  "styleaura.condition.disable_on_death_or_kill": "Отключать при смерти/килле: %s",
+  "styleaura.state.on": "Вкл",
+  "styleaura.state.off": "Выкл",
+  "styleaura.target.none": "Цель: нет",
+  "styleaura.target.status": "Цель: %s (%s м)"
 }

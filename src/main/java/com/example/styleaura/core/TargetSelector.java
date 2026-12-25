@@ -126,12 +126,20 @@ public final class TargetSelector {
     }
 
     private static String nameOf(PlayerEntity target) {
-        return target.getGameProfile().getName();
+        // GameProfile у offline/неполных профилей может иметь null-имя — не падаем в тике.
+        if (target.getGameProfile() != null && target.getGameProfile().getName() != null) {
+            return target.getGameProfile().getName();
+        }
+        return target.getName().getString();
     }
 
     private static double centerDistance(ClientPlayerEntity player, PlayerEntity target) {
+        // Центр–центр: раньше из dy вычитались ноги игрока, из-за чего дистанция
+        // на ровной поверхности завышалась примерно на полвысоты цели (~0.9 блока),
+        // и валидные цели у границы range отбрасывались.
         double dx = target.getX() - player.getX();
-        double dy = (target.getY() + target.getHeight() / 2.0) - player.getY();
+        double dy = (target.getY() + target.getHeight() / 2.0)
+                - (player.getY() + player.getHeight() / 2.0);
         double dz = target.getZ() - player.getZ();
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }

@@ -40,6 +40,9 @@ public final class AimController {
         if (!hasAim) {
             return;
         }
+        // Потребляем сохранённую наводку: повторный вызов без нового computeAim — no-op,
+        // а не повторный телепорт камеры по устаревшей цели.
+        hasAim = false;
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
         if (player == null) {
             return;
