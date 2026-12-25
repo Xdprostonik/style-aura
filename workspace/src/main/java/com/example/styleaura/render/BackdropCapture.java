@@ -33,7 +33,8 @@ public final class BackdropCapture {
 	}
 
 	public static int textureId() {
-		return buffer == null ? 0 : buffer.colorAttachment;
+		// colorAttachment в yarn 1.21.4 — protected поле, читаем через геттер.
+		return buffer == null ? 0 : buffer.getColorAttachment();
 	}
 
 	public static boolean captureIfNeeded(MinecraftClient client) {
