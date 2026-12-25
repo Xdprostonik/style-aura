@@ -189,3 +189,7 @@ Jar пересобран тем же конвейером (42 entries), вали
 - Дефолты свежего конфига: menuOpacity 110, menuBlurRadius 8.
 
 Jar пересобран конвейером (42 entries), fsh в jar сверен с src побайтно, NT-скан CP чист. Gradle не запускался; на стороне пользователя обязательны пересборка и замена jar в mods (старый jar в mods даст «ничего не изменилось»).
+
+## Фикс BackdropCapture.textureId под реальный yarn (после сборки пользователя)
+
+Локальная gradle-сборка пользователя упала: `colorAttachment has protected access in Framebuffer` (BackdropCapture:36). В yarn 1.21.4 поле `colorAttachment` — protected, публичный доступ — геттер `getColorAttachment()` (method_30277); поле `fbo` при этом public (javac на него не ругнулся). Наш TeaVM-стаб ошибочно держал поле public — поправлен на protected+геттер. Исходник переведён на геттер, jar пересобран (42 entries, NT-скан: только method_30277). Остальной переписанный стек javac принял — других ошибок нет, т.е. прочее API соответствует yarn.
